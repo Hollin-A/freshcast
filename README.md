@@ -147,7 +147,7 @@ cp apps/api/.env.example apps/api/.env
 cp packages/db/.env.example packages/db/.env
 ```
 
-- **`apps/web/.env`** (the App): `DATABASE_URL`, `AUTH_SECRET` and `AUTH_URL` are required. The rest (Claude, AWS, Receipts, email, Sentry) is optional and commented out, with what happens when each is unset.
+- **`apps/web/.env`** (the App): `DATABASE_URL`, `AUTH_SECRET` and `AUTH_URL` are required. The rest (`API_URL`, Claude, AWS, Receipts, email, Sentry) is optional and commented out, with what happens when each is unset.
 - **`apps/api/.env`** (the API): `DATABASE_URL` and `AUTH_SECRET` are required, with `AUTH_SECRET` matching `apps/web/.env` so the API can read the App's session cookie. `src/config/env.schema.ts` validates it at startup.
 - **`packages/db/.env`** (Prisma commands): only `DATABASE_URL`, the same value as the App's.
 

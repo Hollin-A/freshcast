@@ -2,6 +2,7 @@ import path from "node:path";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { withSentryConfig } from "@sentry/nextjs";
+import { apiRewrites, resolveApiUrl } from "./src/lib/api-switchboard";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
@@ -15,6 +16,16 @@ const nextConfig: NextConfig = {
   // `next build`. Listing values here would inline them into the client
   // JavaScript bundle regardless of NEXT_PUBLIC_ semantics.
   // See docs/adr/017-next-config-no-env.md.
+  //
+  // The migration switchboard: `/api/*` paths served by the API. API_URL is
+  // read here at build time and never reaches the client bundle.
+  async rewrites() {
+    return {
+      beforeFiles: apiRewrites(resolveApiUrl()),
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async headers() {
     return [
       {
