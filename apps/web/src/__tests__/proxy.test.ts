@@ -19,4 +19,8 @@ describe("proxy", () => {
   it("does not treat a path that only starts with /api/health as public", () => {
     expect(anonymous("/api/healthz").status).toBe(401);
   });
+
+  it("rejects an anonymous request to the deleted bare /api/health", () => {
+    expect(anonymous("/api/health").status).toBe(401);
+  });
 });

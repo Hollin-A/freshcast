@@ -11,7 +11,8 @@
  * No imports: `next.config.ts` loads this file.
  */
 export const API_SWITCHBOARD = [
-  // #35: liveness and readiness (ADR-023 §7)
+  // #35: liveness and readiness (ADR-023 §7). Switched and deleted in one
+  // change because the App never called it, so rollback reverts PR #189.
   { source: "/api/health/:path*", destination: "/health/:path*" },
 ] as const;
 

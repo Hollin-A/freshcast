@@ -6,7 +6,7 @@ This is Next.js 16, and its APIs, conventions and file layout differ from your t
 
 ## Conventions
 
-- Env lives in `apps/web/.env`; `src/lib/env.ts` validates it.
+- Env lives in `apps/web/.env`; `src/lib/env.ts` validates it. The exception is `API_URL`, which `next.config.ts` reads at build time: `resolveApiUrl()` in `src/lib/api-switchboard.ts` checks it, because `next.config.ts` can't import the `server-only` env module.
 - Modules in `src/lib` that reach the database, AWS, Claude or secrets import `server-only`.
 - Legacy API routes return the `{ data }` / `{ error }` envelope through `ok()` and `errorResponse()` in `src/lib/api-helpers.ts`, and scope every query to the Business from `getBusinessId()` (ADR-008).
 - A migration slice switches a domain to the API by adding entries to `src/lib/api-switchboard.ts`, and makes them public in `src/proxy.ts` only if the API route is `@Public()` ([Architecture §5](../../docs/ARCHITECTURE.md#migration-switchboard)).

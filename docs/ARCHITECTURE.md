@@ -356,7 +356,7 @@ During the migration (ADR-020 D2, ADR-023 §3), the browser keeps calling same-o
 | `/api/health/:path*` | `/health/:path*` (`live`, `ready`) | #35 |
 
 - **Switch:** a slice adds its entry in the same App deploy that moves its callers. `beforeFiles` rewrites run before the filesystem, so the entry wins over a Legacy route that still exists.
-- **Rollback:** revert the entry while the Legacy route still exists.
+- **Rollback:** revert the entry while the Legacy route still exists. #35 switched and deleted health in one change, because the App never called it, so its rollback is reverting that whole pull request (#189).
 - **Delete:** remove the Legacy route once the App no longer calls it.
 - **Fixed at build time.** Next.js reads rewrites during `next build`, so a new `API_URL` takes effect only when the App is built again. A production build without `API_URL` fails.
 - **Order.** `proxy.ts` runs before the rewrites. Request headers it sets, such as `x-request-id`, reach the API, and its session check applies to switched paths unless they are public (see Route Protection).
