@@ -139,34 +139,19 @@ cd freshcast
 pnpm install
 ```
 
-Create `apps/web/.env` (the web app reads its env file from its own folder):
+Each package that needs env has a committed `.env.example`. Copy them and fill in the required values:
 
-```env
-# Required
-DATABASE_URL=postgresql://...
-AUTH_SECRET=your-secret-here
-AUTH_URL=http://localhost:3000
-
-# Recommended for full local-dev experience (LLM + receipt OCR + email)
-ANTHROPIC_API_KEY=sk-ant-...           # NL parser, receipt mapping, insights, chat
-APP_AWS_REGION=ap-southeast-2
-APP_AWS_ACCESS_KEY_ID=...
-APP_AWS_SECRET_ACCESS_KEY=...
-S3_RECEIPTS_BUCKET=your-receipts-bucket
-SES_FROM_EMAIL=verified@example.com    # if exercising email flows locally
-RESEND_API_KEY=re_...                  # optional fallback for email
+```bash
+cp apps/web/.env.example apps/web/.env
+cp apps/api/.env.example apps/api/.env
+cp packages/db/.env.example packages/db/.env
 ```
 
-Notes:
-- Some platforms reserve the `AWS_*` prefix. Freshcast prefers `APP_AWS_*` and also supports `AWS_*` as a fallback.
-- LLM features degrade gracefully without `ANTHROPIC_API_KEY` (NL parser falls back to rule-based; insights fall back to templates; chat is disabled). Receipt OCR returns 503 in this case — see [ADR-019](docs/adr/019-receipt-ocr-hardening.md).
-- In production, vendor API keys and the cron secret are sourced from AWS Secrets Manager via a hybrid env→SM resolver — see [ADR-018](docs/adr/018-secrets-manager.md). Local dev continues to use plain env vars.
+- **`apps/web/.env`** (the App): `DATABASE_URL`, `AUTH_SECRET` and `AUTH_URL` are required. The rest (`API_URL`, Claude, AWS, Receipts, email, Sentry) is optional and commented out, with what happens when each is unset.
+- **`apps/api/.env`** (the API): `DATABASE_URL` and `AUTH_SECRET` are required, with `AUTH_SECRET` matching `apps/web/.env` so the API can read the App's session cookie. `src/config/env.schema.ts` validates it at startup.
+- **`packages/db/.env`** (Prisma commands): only `DATABASE_URL`, the same value as the App's.
 
-Prisma lives in the `@freshcast/db` package (`packages/db`). Its commands read `DATABASE_URL` from `packages/db/.env`, so create that file with the same `DATABASE_URL` line:
-
-```env
-DATABASE_URL=postgresql://...
-```
+Generate `AUTH_SECRET` with `npx auth secret`. LLM features degrade gracefully without `ANTHROPIC_API_KEY` (see the template and [ADR-019](docs/adr/019-receipt-ocr-hardening.md)). In production, vendor API keys and the cron secret come from AWS Secrets Manager through a hybrid env→SM resolver ([ADR-018](docs/adr/018-secrets-manager.md)); local dev uses plain env vars.
 
 Set up the database by applying the migrations in `packages/db/prisma/migrations`:
 
@@ -188,7 +173,7 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-`pnpm dev` also starts the NestJS API (`apps/api`) on port 4000. It reads `apps/api/.env`, where `DATABASE_URL` and `AUTH_SECRET` are required, with `AUTH_SECRET` matching `apps/web/.env` so the API can read the App's session cookie (optional: `PORT`, default 4000; `AWS_REGION`, default `ap-southeast-2`). Without it, the API logs a configuration error and the web app runs as usual. To run only the API: `pnpm --filter @freshcast/api dev`. Its docs are at http://localhost:4000/docs.
+`pnpm dev` also starts the NestJS API (`apps/api`) on port 4000, configured by `apps/api/.env`. Without that file, the API logs a configuration error and the web app runs as usual. To run only the API: `pnpm --filter @freshcast/api dev`. Its docs are at http://localhost:4000/docs.
 
 ## Testing
 

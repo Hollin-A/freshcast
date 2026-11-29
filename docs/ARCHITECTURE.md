@@ -629,7 +629,7 @@ Settings accessible from dashboard header (⚙ Settings link).
 
 ## 10. Environment Variables
 
-Locally, the web app reads `apps/web/.env` and Prisma commands read `packages/db/.env` (only `DATABASE_URL`). In production, Amplify writes allowlisted variables to `apps/web/.env.production` at build time (see below).
+Locally, the web app reads `apps/web/.env`, the API reads `apps/api/.env` and Prisma commands read `packages/db/.env` (only `DATABASE_URL`). Each has a committed `.env.example` template to copy. In production, Amplify writes allowlisted variables to `apps/web/.env.production` at build time (see below).
 
 ### Variables
 
