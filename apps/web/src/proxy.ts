@@ -3,7 +3,17 @@ import type { NextRequest } from "next/server";
 import { logger } from "@/lib/logger";
 import { REQUEST_ID_HEADER, resolveRequestId, runWithRequestContext } from "@/lib/request-context";
 
-const publicRoutes = ["/login", "/signup", "/verify", "/forgot-password", "/reset-password", "/api/auth/verify-email"];
+const publicRoutes = [
+  "/login",
+  "/signup",
+  "/verify",
+  "/forgot-password",
+  "/reset-password",
+  "/api/auth/verify-email",
+  // Rewritten to the API's @Public() health endpoints (#35). The proxy runs
+  // before next.config rewrites, so without this an anonymous probe gets 401.
+  "/api/health/",
+];
 
 // For API requests, assign a request ID (or reuse a valid incoming one), pass
 // it to the route handler, and return it to the client.
