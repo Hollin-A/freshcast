@@ -158,7 +158,6 @@ src/
 │   │   ├── chat/route.ts           # POST
 │   │   ├── email/
 │   │   │   └── weekly-summary/route.ts  # POST (bearer CRON_SECRET; currently not scheduled, see 6.7)
-│   │   ├── health/route.ts         # GET (DB + last-insight liveness probe)
 │   │   └── demo/route.ts           # POST (seed demo data)
 │   ├── offline/page.tsx            # PWA offline fallback
 │   ├── manifest.ts                 # PWA manifest
@@ -185,6 +184,7 @@ src/
 │   ├── aws-config.ts               # Shared AWS SDK runtime config (region + credentials)
 │   ├── api-helpers.ts              # ok, errorResponse, getBusinessId, getBusinessContext
 │   ├── api-client.ts               # Client fetch helper: apiFetch unwraps { data }, throws ApiRequestError
+│   ├── api-switchboard.ts          # Migration switchboard: /api/* paths rewritten to the API
 │   ├── request-context.ts          # Per-request context (request ID) via AsyncLocalStorage
 │   ├── request-logging.ts          # withRequestLogging route wrapper (one log line per request)
 │   ├── dates.ts                    # Timezone-aware date utilities
@@ -279,7 +279,7 @@ Reset:      POST /api/auth/forgot-password → generate token → send email via
 
 ### Route Protection
 
-`apps/web/src/proxy.ts` (Next.js 16's replacement for middleware) protects all `/(app)/*` routes. Public routes: `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/verify`.
+`apps/web/src/proxy.ts` (Next.js 16's replacement for middleware) protects all `/(app)/*` routes. Public routes: `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/verify`, and `/api/health/*`, which the [migration switchboard](#migration-switchboard) sends to the API's `@Public()` health endpoints. The proxy runs before `next.config` rewrites, so a switched route that must be anonymous has to be public here too.
 
 ### NestJS API (`apps/api`, ADR-020 D3 step 1)
 
@@ -346,6 +346,20 @@ The full endpoint catalogue — request/response shapes, query parameters, statu
 - Error format: `{ error: { code, message, details? } }`
 - Request ID: every API response carries an `x-request-id` header (a valid incoming one is reused)
 - Status codes: 200, 201, 400, 401, 404, 409, 422, 429, 500, 503
+
+### Migration switchboard
+
+During the migration (ADR-020 D2, ADR-023 §3), the browser keeps calling same-origin `/api/...`, and the App forwards switched paths to the API. The list lives in `apps/web/src/lib/api-switchboard.ts`, and `next.config.ts` turns it into `beforeFiles` rewrites to `API_URL`:
+
+| App path | API path | Slice |
+|---|---|---|
+| `/api/health/:path*` | `/health/:path*` (`live`, `ready`) | #35 |
+
+- **Switch:** a slice adds its entry in the same App deploy that moves its callers. `beforeFiles` rewrites run before the filesystem, so the entry wins over a Legacy route that still exists.
+- **Rollback:** revert the entry while the Legacy route still exists. #35 switched and deleted health in one change, because the App never called it, so its rollback is reverting that whole pull request (#189).
+- **Delete:** remove the Legacy route once the App no longer calls it.
+- **Fixed at build time.** Next.js reads rewrites during `next build`, so a new `API_URL` takes effect only when the App is built again. A production build without `API_URL` fails.
+- **Order.** `proxy.ts` runs before the rewrites. Request headers it sets, such as `x-request-id`, reach the API, and its session check applies to switched paths unless they are public (see Route Protection).
 
 ### Request logging
 
@@ -625,6 +639,7 @@ Locally, the web app reads `apps/web/.env` and Prisma commands read `packages/db
 | `AUTH_SECRET` | Yes | Auth.js session encryption key. `apps/api` needs the same value to read the session cookie (at least 32 characters) |
 | `PROXY_SECRET` | No | Shared by the App's `/api/*` proxy and `apps/api` (at least 32 characters). The proxy sends it with the browser's IP so the API rate-limits anonymous requests per browser. Unset in `apps/api`: the client IP header is ignored |
 | `AUTH_URL` | Yes | Application URL (e.g., `https://freshcast.site`) |
+| `API_URL` | Yes (production builds) | The API's origin (`https://api.freshcast.site`), the destination of the [migration switchboard](#migration-switchboard) rewrites. Read at build time and part of the Turborepo build hash. Defaults to `http://localhost:4000` outside production builds |
 | `ANTHROPIC_API_KEY` | No | Claude API key (LLM features degrade gracefully without it) |
 | `APP_AWS_REGION` | No | Preferred AWS region variable (use when `AWS_*` is reserved by hosting platform) |
 | `APP_AWS_ACCESS_KEY_ID` | No | Preferred AWS access key variable |

@@ -1,6 +1,6 @@
 # Freshcast API Documentation
 
-> **This document describes the Legacy API**, the Next.js route handlers in `apps/web/src/app/api`. They are being replaced by the NestJS API, which follows the conventions in [ADR-023](adr/023-api-contract-owned-by-nestjs.md) and is documented by its OpenAPI document as endpoints ship. A route stays documented here until its Legacy handler is deleted.
+> **This document describes the Legacy API**, the Next.js route handlers in `apps/web/src/app/api`. They are being replaced by the NestJS API, which follows the conventions in [ADR-023](adr/023-api-contract-owned-by-nestjs.md) and is documented by its OpenAPI document as endpoints ship. A route stays documented here until its Legacy handler is deleted. The `/api/*` paths the App already forwards to the API are listed in the migration switchboard ([Architecture §5](ARCHITECTURE.md#migration-switchboard)).
 
 All API routes are prefixed with `/api`. Authenticated routes require a valid JWT session (via NextAuth.js).
 
@@ -44,7 +44,6 @@ The client helper `apiFetch` (`apps/web/src/lib/api-client.ts`) unwraps `data` a
 - [AI Chat](#ai-chat)
 - [Email (Cron)](#email-cron)
 - [Demo Data](#demo-data)
-- [Health](#health)
 - [Data Models](#data-models)
 - [Security Notes](#security-notes)
 
@@ -755,37 +754,6 @@ Populates the account with 14 days of realistic sample sales data. Only availabl
 **Sample data includes:** Eggs, Minced beef, Chicken breast, Milk, Bread — with day-of-week multipliers and random variation.
 
 **Error codes:** `UNAUTHORIZED` (401), `CONFLICT` (409 — sales data already exists), `INTERNAL_ERROR` (500)
-
----
-
-## Health
-
-### `GET /api/health`
-
-Lightweight liveness/readiness probe. Suitable for uptime monitors, load-balancer health checks, and post-deploy smoke tests.
-
-**Auth required:** No
-
-**Response `200`:**
-```json
-{
-  "status": "healthy",
-  "uptime": 3421,
-  "database": "ok",
-  "lastInsightGeneration": "2026-05-06T19:14:02.000Z",
-  "version": "0.1.0",
-  "timestamp": "2026-05-07T08:42:11.123Z"
-}
-```
-
-Field semantics:
-- `status` — `"healthy"` if the database probe succeeds, `"degraded"` if it fails. The route always returns 200; the body indicates degradation.
-- `uptime` — seconds since the SSR Lambda warmed up (resets per cold start).
-- `database` — `"ok"` or `"error"`. Determined by a `SELECT 1` against the Prisma client.
-- `lastInsightGeneration` — `createdAt` of the most recent `DailyInsight` row across all businesses, or `null` if none exist.
-- `version` — `npm_package_version` if available, otherwise `"0.1.0"`.
-
-**Error codes:** none — this route never returns a non-200 status.
 
 ---
 
