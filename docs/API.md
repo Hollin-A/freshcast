@@ -270,6 +270,8 @@ All fields are optional; the body is treated as a partial update.
 
 ## Products
 
+> Since the #36 switch, the App's `/api/products` paths go to the API's `/products` endpoints through the [migration switchboard](ARCHITECTURE.md#migration-switchboard); their contract is in the API's OpenAPI document (`/docs`). The Legacy route below stays only for rollback until the delete step removes it.
+
 ### `GET /api/products`
 
 Returns the business's product catalogue.

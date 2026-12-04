@@ -5,8 +5,8 @@ import { FIXTURE_TODAY, fixtureDate, type Scenario } from "./types";
 export const empty: Scenario = {
   business: { id: "biz_empty", name: "Corner Cafe", type: "CAFE" },
   products: [
-    { id: "prod_flatwhite", name: "Flat white", defaultUnit: null, isActive: true, avgPerDay: null, trend: null },
-    { id: "prod_croissant", name: "Croissant", defaultUnit: null, isActive: true, avgPerDay: null, trend: null },
+    { id: "prod_flatwhite", name: "Flat white", isActive: true },
+    { id: "prod_croissant", name: "Croissant", isActive: true },
   ],
   sales: [],
   dayForecast: null,

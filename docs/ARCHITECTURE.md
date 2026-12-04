@@ -344,6 +344,7 @@ During the migration (ADR-020 D2, ADR-023 §3), the browser keeps calling same-o
 | App path | API path | Slice |
 |---|---|---|
 | `/api/health/:path*` | `/health/:path*` (`live`, `ready`) | #35 |
+| `/api/products/:path*` | `/products`, `/products/:id` | #36 |
 
 - **Switch:** a slice adds its entry in the same App deploy that moves its callers. `beforeFiles` rewrites run before the filesystem, so the entry wins over a Legacy route that still exists.
 - **Rollback:** revert the entry while the Legacy route still exists. #35 switched and deleted health in one change, because the App never called it, so its rollback is reverting that whole pull request (#189).

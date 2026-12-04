@@ -6,9 +6,11 @@ import { FIXTURE_TODAY, fixtureDate, type Scenario } from "./types";
 const products = [
   { id: "prod_lamb", name: "Lamb chops", defaultUnit: "kg", isActive: true, avgPerDay: 11.4, trend: 8 },
   { id: "prod_beef", name: "Minced beef", defaultUnit: "kg", isActive: true, avgPerDay: 7.9, trend: -4 },
-  { id: "prod_chicken", name: "Whole chicken", defaultUnit: null, isActive: true, avgPerDay: 5.3, trend: 12 },
+  { id: "prod_chicken", name: "Whole chicken", isActive: true, avgPerDay: 5.3, trend: 12 },
   { id: "prod_sausage", name: "Sausages", defaultUnit: "kg", isActive: true, avgPerDay: 3.1, trend: 0 },
 ] satisfies Scenario["products"];
+// Unset fields are omitted in the API's Products, but sales and the dashboard
+// still come from the Legacy API, where a missing unit is null.
 
 // Fixed quantities per product for the last 14 days, oldest first.
 const DAILY: Record<string, number[]> = {
@@ -29,7 +31,7 @@ const sales: SalesEntry[] = Array.from({ length: 14 }, (_, i) => {
     items: products.map((p) => ({
       id: `item_${date}_${p.id}`,
       quantity: DAILY[p.id][i],
-      unit: p.defaultUnit,
+      unit: p.defaultUnit ?? null,
       product: { id: p.id, name: p.name },
     })),
   };
@@ -79,7 +81,7 @@ export const onboarded: Scenario = {
       product: p.name,
       productId: p.id,
       totalQuantity: sum(DAILY[p.id].slice(7)),
-      unit: p.defaultUnit,
+      unit: p.defaultUnit ?? null,
       rank: i + 1,
     })),
     forecast: {

@@ -6,19 +6,22 @@ import {
   createSalesSchema,
   parseSalesSchema,
   productInputSchema,
-  updateProductSchema,
+  productSchema,
+  updateProductBodySchema,
   type ParsedItem,
 } from "@freshcast/shared";
 import type { ProductRecord } from "@/hooks/use-products";
 import type { SalesEntry } from "@/hooks/use-sales";
 import { fail, ok } from "./envelope";
+import { invalidBody, problem } from "./problem";
 import { onboarded } from "./fixtures/onboarded";
 import { session } from "./fixtures/session";
 import type { Scenario } from "./fixtures/types";
 
-// One handler per Legacy API endpoint the App calls. Request bodies are
-// checked against the shared schemas, so a component sending a malformed
-// body gets the same 400 as from the real route. Handlers don't keep state:
+// One handler per /api endpoint the App calls, in the Legacy envelope or,
+// for domains switched to the API, as plain resources and Problem Details.
+// Request bodies are checked against the shared schemas, so a component
+// sending a malformed body gets the same 400 as from the real route. Handlers don't keep state:
 // a mutation returns its result, but later reads still return the fixture.
 // Override a single endpoint in a test with server.use(...).
 
@@ -29,8 +32,10 @@ async function parseBody<S extends z.ZodType>(request: Request, schema: S) {
 const invalid = (error: z.ZodError) =>
   fail(400, "VALIDATION_ERROR", "Invalid input", { issues: error.issues });
 
+// The Product as POST and PATCH return it: the shared schema drops the
+// list's 7-day figures.
 function toRecord(p: Scenario["products"][number]): ProductRecord {
-  return { id: p.id, name: p.name, defaultUnit: p.defaultUnit, isActive: p.isActive };
+  return productSchema.parse(p);
 }
 
 export function createHandlers(scenario: Scenario = onboarded) {
@@ -87,29 +92,28 @@ export function createHandlers(scenario: Scenario = onboarded) {
         : fail(422, "INSUFFICIENT_DATA", "Log at least 5 days of sales to see predictions"),
     ),
 
-    // Products
+    // Products: served by the API (#36), so plain resources and Problem
+    // Details. Like the API, a name differing only in case is a conflict.
     http.get("/api/products", ({ request }) => {
       const active = new URL(request.url).searchParams.get("active") !== "false";
-      return ok(active ? products.filter((p) => p.isActive) : products);
+      return HttpResponse.json(active ? products.filter((p) => p.isActive) : products);
     }),
     http.post("/api/products", async ({ request }) => {
       const body = await parseBody(request, productInputSchema);
-      if (!body.success) return invalid(body.error);
+      if (!body.success) return invalidBody(body.error);
       if (products.some((p) => p.name.toLowerCase() === body.data.name.toLowerCase())) {
-        return fail(409, "CONFLICT", "Product with this name already exists");
+        return problem(409, "CONFLICT", "A Product with this name already exists");
       }
-      return ok<ProductRecord>(
-        { id: "prod_new", name: body.data.name, defaultUnit: body.data.defaultUnit ?? null, isActive: true },
-        { status: 201 },
-      );
+      const created: ProductRecord = { id: "prod_new", name: body.data.name, isActive: true };
+      if (body.data.defaultUnit) created.defaultUnit = body.data.defaultUnit;
+      return HttpResponse.json(created, { status: 201 });
     }),
-    http.patch("/api/products", async ({ request }) => {
-      const body = await parseBody(request, updateProductSchema);
-      if (!body.success) return invalid(body.error);
-      const { id, ...changes } = body.data;
-      const product = findProduct(id);
-      if (!product) return fail(404, "NOT_FOUND", "Product not found");
-      return ok<ProductRecord>({ ...toRecord(product), ...changes });
+    http.patch("/api/products/:id", async ({ request, params }) => {
+      const body = await parseBody(request, updateProductBodySchema);
+      if (!body.success) return invalidBody(body.error);
+      const product = findProduct(String(params.id));
+      if (!product) return problem(404, "NOT_FOUND", "Product not found");
+      return HttpResponse.json<ProductRecord>({ ...toRecord(product), ...body.data });
     }),
 
     // Sales
@@ -167,7 +171,7 @@ export function createHandlers(scenario: Scenario = onboarded) {
           product: p.name,
           productId: p.id,
           quantity: 1,
-          unit: p.defaultUnit,
+          unit: p.defaultUnit ?? null,
           matched: true,
           status: "ok",
         }));
