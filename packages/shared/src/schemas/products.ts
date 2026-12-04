@@ -1,24 +1,19 @@
 import * as z from "zod";
 
-// POST /api/products and the API's POST /products, and each product in
-// POST /api/business
+// The API's POST /products, and each product in the Legacy POST /api/business
 export const productInputSchema = z.object({
   name: z.string().min(1).max(100),
   defaultUnit: z.string().max(20).optional(),
 });
 
-// PATCH /api/products (Legacy API: the ID is in the body)
-export const updateProductSchema = z.object({
-  id: z.string().min(1),
+// The API's contract (ADR-023)
+
+// PATCH /products/:id. An empty `defaultUnit` clears the unit.
+export const updateProductBodySchema = z.object({
   name: z.string().min(1).max(100).optional(),
   defaultUnit: z.string().max(20).optional(),
   isActive: z.boolean().optional(),
 });
-
-// The API's contract (ADR-023)
-
-// PATCH /products/:id. An empty `defaultUnit` clears the unit.
-export const updateProductBodySchema = updateProductSchema.omit({ id: true });
 
 // GET /products?active=. Only active Products unless `active=false`.
 export const listProductsQuerySchema = z.object({
