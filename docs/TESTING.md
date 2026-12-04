@@ -21,8 +21,8 @@ Vitest runs two projects in `apps/web`: `unit` (`*.test.ts`, Node) and `componen
 
 - Render components with `renderWithProviders` from `src/test/render.tsx`, which supplies next-intl messages and a fresh TanStack Query client.
 - Query by role, label or text, so restyling doesn't break tests.
-- Component tests talk to the Legacy API through MSW handlers in `src/test/msw/`. `createHandlers(scenario)` mocks every endpoint the App calls, from the `onboarded` (default) or `empty` fixtures, and a request with no handler fails the test.
-- Override one endpoint with `server.use(http.get(...))` and build its response with `ok()` or `fail()` from `src/test/msw/envelope.ts`.
+- Component tests talk to `/api/*` through MSW handlers in `src/test/msw/`. `createHandlers(scenario)` mocks every endpoint the App calls, from the `onboarded` (default) or `empty` fixtures, and a request with no handler fails the test.
+- Override one endpoint with `server.use(http.get(...))`. For a Legacy endpoint, build its response with `ok()` or `fail()` from `src/test/msw/envelope.ts`. For an endpoint switched to the API, return the resource with `HttpResponse.json()` and errors with `problem()` from `src/test/msw/problem.ts`.
 - When a component calls a new endpoint, add its handler there. When a domain moves to the API (ADR-023), switch its handlers to the new contract in the same change.
 - Mock `next/navigation` with `vi.mock` where a component reads the route.
 - Async Server Components can't be rendered in Vitest; cover them with the Playwright journeys.

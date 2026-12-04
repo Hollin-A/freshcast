@@ -29,4 +29,11 @@ describe("apiRewrites", () => {
       destination: "https://api.freshcast.site/health/:path*",
     });
   });
+
+  it("sends /api/products and /api/products/:id to the API's /products", () => {
+    expect(apiRewrites("https://api.freshcast.site")).toContainEqual({
+      source: "/api/products/:path*",
+      destination: "https://api.freshcast.site/products/:path*",
+    });
+  });
 });

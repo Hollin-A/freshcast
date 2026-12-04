@@ -66,7 +66,7 @@ export function SalesInputClient({ businessType }: { businessType?: string }) {
         productId: p.id,
         productName: p.name,
         quantity: "",
-        unit: p.defaultUnit,
+        unit: p.defaultUnit ?? null,
       }))
     );
   }

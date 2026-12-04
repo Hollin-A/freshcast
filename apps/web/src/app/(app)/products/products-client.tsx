@@ -37,7 +37,7 @@ export function ProductsClient() {
     }
   }
 
-  function startEdit(product: { id: string; name: string; defaultUnit: string | null }) {
+  function startEdit(product: { id: string; name: string; defaultUnit?: string }) {
     setEditingId(product.id);
     setEditName(product.name);
     setEditUnit(product.defaultUnit || "");
@@ -121,10 +121,10 @@ export function ProductsClient() {
                   <div className={`h-9 w-2 shrink-0 rounded-sm ${ACCENT_COLORS[idx % ACCENT_COLORS.length]}`} />
                   <div className="min-w-0 flex-1">
                     <p className="text-[15px] font-medium text-foreground">{product.name}</p>
-                    {product.avgPerDay !== null && product.avgPerDay > 0 && (
+                    {product.avgPerDay !== undefined && product.avgPerDay > 0 && (
                       <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
                         avg {product.avgPerDay} {product.defaultUnit || "units"}/day
-                        {product.trend !== null && product.trend !== 0 && (
+                        {product.trend !== undefined && product.trend !== 0 && (
                           <span className={product.trend > 0 ? " text-success" : " text-destructive"}>
                             {" · "}{product.trend > 0 ? "+" : ""}{product.trend}%
                           </span>
