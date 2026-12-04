@@ -7,5 +7,4 @@ export * from "./auth.js";
 export * from "./business.js";
 export * from "./products.js";
 export * from "./sales.js";
-export * from "./receipts.js";
 export * from "./chat.js";

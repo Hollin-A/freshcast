@@ -92,7 +92,6 @@ export function SalesHistoryClient() {
                         <Badge variant={entry.inputMethod === "NATURAL_LANGUAGE" ? "default" : "success"}>
                           {entry.inputMethod === "NATURAL_LANGUAGE" ? "Typed" : "Tapped"}
                         </Badge>
-                        {entry.receiptKey && <Badge variant="warning">From receipt</Badge>}
                       </div>
                       {confirmingId === entry.id ? (
                         <div className="flex items-center gap-2">

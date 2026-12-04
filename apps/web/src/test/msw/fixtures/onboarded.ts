@@ -25,7 +25,6 @@ const sales: SalesEntry[] = Array.from({ length: 14 }, (_, i) => {
     date: `${date}T00:00:00.000Z`,
     inputMethod: "NATURAL_LANGUAGE",
     rawInput: null,
-    receiptKey: null,
     createdAt: `${date}T18:30:00.000Z`,
     items: products.map((p) => ({
       id: `item_${date}_${p.id}`,

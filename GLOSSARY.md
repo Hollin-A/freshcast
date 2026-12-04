@@ -37,7 +37,7 @@ One line of a Sales entry: a Product and the quantity sold.
 _Avoid_: line item, sale
 
 **Input method**:
-The way a Vendor makes a Sales entry. There are three: Natural language, Manual form and Receipt photo.
+The way a Vendor makes a Sales entry. There are two: Natural language and Manual form.
 _Avoid_: input mode, entry type
 
 **Natural language**:
@@ -47,10 +47,6 @@ _Avoid_: NL input, free text, smart input
 **Manual form**:
 The Input method where the Vendor enters a quantity against each Product in a list.
 _Avoid_: form input, quick entry
-
-**Receipt photo**:
-The Input method where the Vendor photographs a supplier or POS receipt and confirms the Sales items read from it.
-_Avoid_: receipt scan, OCR input, receipt upload
 
 ### Forecasting
 

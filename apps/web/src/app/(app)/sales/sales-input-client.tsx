@@ -10,25 +10,13 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useProducts, useAddProduct } from "@/hooks/use-products";
 import { useParseSales, useSaveSales } from "@/hooks/use-sales";
-import { apiFetch } from "@/lib/api-client";
-import { RECEIPT_MAX_UPLOAD_BYTES, type ParsedItem } from "@freshcast/shared";
+import type { ParsedItem } from "@freshcast/shared";
 
 type ManualItem = {
   productId: string;
   productName: string;
   quantity: string;
   unit: string | null;
-};
-
-type ReceiptUploadResponse = {
-  key: string;
-  uploadUrl: string;
-};
-
-type ReceiptParseResponse = {
-  parsed: ParsedItem[];
-  key?: string;
-  extractedText?: string;
 };
 
 const NL_PLACEHOLDERS: Record<string, string> = {
@@ -44,13 +32,7 @@ const NL_PLACEHOLDERS: Record<string, string> = {
 
 const DEFAULT_PLACEHOLDER = '"e.g., sold 20 eggs, 30kg beef, and 10 milk bottles"';
 
-export function SalesInputClient({
-  businessType,
-  receiptUploadEnabled = false,
-}: {
-  businessType?: string;
-  receiptUploadEnabled?: boolean;
-}) {
+export function SalesInputClient({ businessType }: { businessType?: string }) {
   const router = useRouter();
   const { data: productsData } = useProducts();
   const parseMutation = useParseSales();
@@ -71,9 +53,6 @@ export function SalesInputClient({
   const [newProductName, setNewProductName] = useState("");
   const [newProductUnit, setNewProductUnit] = useState("");
   const [editingNameIndex, setEditingNameIndex] = useState<number | null>(null);
-  const [receiptKey, setReceiptKey] = useState<string | null>(null);
-  const [isProcessingReceipt, setIsProcessingReceipt] = useState(false);
-  const receiptInputRef = useRef<HTMLInputElement>(null);
 
   const products = productsData?.products ?? [];
   const prevProductVersionRef = useRef("");
@@ -97,76 +76,10 @@ export function SalesInputClient({
     try {
       const result = await parseMutation.mutateAsync(nlText);
       setParsedItems(result.parsed);
-      setReceiptKey(null);
       setInputMethod("NATURAL_LANGUAGE");
       setShowConfirm(true);
     } catch {
       toast.error("Failed to parse input");
-    }
-  }
-
-  async function handleReceiptFile(file: File) {
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please upload an image file.");
-      return;
-    }
-    if (file.size > RECEIPT_MAX_UPLOAD_BYTES) {
-      toast.error("Receipt image must be 10 MB or smaller.");
-      return;
-    }
-
-    setIsProcessingReceipt(true);
-    try {
-      const uploadData = await apiFetch<ReceiptUploadResponse>(
-        "/api/receipts/upload",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ fileName: file.name, contentType: file.type, fileSize: file.size }),
-        },
-        { fallbackMessage: "Failed to prepare upload" }
-      );
-      const s3PutRes = await fetch(uploadData.uploadUrl, {
-        method: "PUT",
-        headers: { "Content-Type": file.type },
-        body: file,
-      });
-      if (!s3PutRes.ok) {
-        const s3ErrorBody = await s3PutRes.text().catch(() => "");
-        const shortError = s3ErrorBody.slice(0, 240).trim();
-        throw new Error(
-          shortError
-            ? `Failed to upload receipt image (${s3PutRes.status}): ${shortError}`
-            : `Failed to upload receipt image (${s3PutRes.status})`
-        );
-      }
-
-      const parsedFromReceipt = await apiFetch<ReceiptParseResponse>(
-        "/api/receipts/parse",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ key: uploadData.key }),
-        },
-        { fallbackMessage: "We couldn't read that receipt. Please try typing your sales instead." }
-      );
-      setNlText(parsedFromReceipt.extractedText || "");
-      setParsedItems(parsedFromReceipt.parsed || []);
-      setReceiptKey(parsedFromReceipt.key || uploadData.key);
-      setInputMethod("NATURAL_LANGUAGE");
-      setShowConfirm(true);
-      toast.success("Receipt processed. Review before saving.");
-    } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : "We couldn't read that receipt. Please type your sales manually."
-      );
-    } finally {
-      setIsProcessingReceipt(false);
-      if (receiptInputRef.current) {
-        receiptInputRef.current.value = "";
-      }
     }
   }
 
@@ -189,7 +102,6 @@ export function SalesInputClient({
         matched: true,
       }))
     );
-    setReceiptKey(null);
     setInputMethod("MANUAL");
     setShowConfirm(true);
   }
@@ -270,7 +182,6 @@ export function SalesInputClient({
         date: selectedDate,
         inputMethod,
         rawInput: inputMethod === "NATURAL_LANGUAGE" ? nlText : null,
-        receiptKey: inputMethod === "NATURAL_LANGUAGE" ? receiptKey : null,
         items: validItems.map((p) => ({
           productId: p.productId!,
           quantity: p.quantity,
@@ -281,7 +192,6 @@ export function SalesInputClient({
       setNlText("");
       setParsedItems(null);
       setShowConfirm(false);
-      setReceiptKey(null);
       setManualItems([]);
       router.push("/dashboard");
       router.refresh();
@@ -311,11 +221,6 @@ export function SalesInputClient({
 
         {inputMethod === "NATURAL_LANGUAGE" && nlText && (
           <div className="mx-4 mb-4 rounded-xl border border-border bg-card p-3.5">
-            {receiptKey && (
-              <div className="mb-2">
-                <Badge variant="warning">From receipt</Badge>
-              </div>
-            )}
             <p className="font-serif text-[15px] italic leading-relaxed text-soft-foreground">
               &ldquo;{nlText}&rdquo;
             </p>
@@ -463,18 +368,6 @@ export function SalesInputClient({
 
         <TabsContent value="nl">
           <div className="mt-4">
-            {receiptUploadEnabled && (
-              <input
-                ref={receiptInputRef}
-                type="file"
-                accept="image/png,image/jpeg,image/jpg,image/webp"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void handleReceiptFile(file);
-                }}
-              />
-            )}
             <div className="rounded-2xl border border-primary bg-card p-4 shadow-[0_0_0_4px_color-mix(in_srgb,var(--primary)_10%,transparent)]">
               <textarea
                 className="w-full min-h-[120px] resize-none bg-transparent font-serif text-lg leading-relaxed text-foreground placeholder:text-faint-foreground focus:outline-none"
@@ -488,25 +381,12 @@ export function SalesInputClient({
                 <span className="font-mono text-[11px] text-faint-foreground">{nlText.length} chars</span>
               </div>
             </div>
-            {receiptUploadEnabled && (
-              <div className="mt-3">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="w-full"
-                  onClick={() => receiptInputRef.current?.click()}
-                  disabled={isProcessingReceipt || parseMutation.isPending}
-                >
-                  {isProcessingReceipt ? "Reading receipt..." : "Upload receipt photo"}
-                </Button>
-              </div>
-            )}
             <div className="mt-4">
               <Button
                 size="lg"
                 className="w-full"
                 onClick={handleParse}
-                disabled={parseMutation.isPending || isProcessingReceipt || !nlText.trim()}
+                disabled={parseMutation.isPending || !nlText.trim()}
               >
                 {parseMutation.isPending ? "Parsing..." : "Review & save →"}
               </Button>

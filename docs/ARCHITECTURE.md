@@ -40,15 +40,13 @@ This is the canonical technical reference for Freshcast: system architecture, da
 
 ┌──────────────────────────────────────────────────────────┐
 │ Claude API (Anthropic Haiku 4.5)                         │
-│ Insights · NL parsing · receipt mapping · chat           │
-│ Fallbacks: templates (insights), rule-based (NL),        │
-│ 503 (receipts, see ADR-019)                              │
+│ Insights · NL parsing · chat                             │
+│ Fallbacks: templates (insights), rule-based (NL)         │
 └──────────────────────────────────────────────────────────┘
 
 ┌──────────────────────────────────────────────────────────┐
 │ AWS                                                      │
 │ SES: auth emails (Resend fallback)                       │
-│ S3 + Textract AnalyzeExpense: receipts (off by default)  │
 │ Secrets Manager: Anthropic, Resend, cron secret          │
 │ CloudWatch: request and application logs                 │
 │ Weekly summary scheduling: paused, rebuild in #42        │
@@ -76,7 +74,7 @@ freshcast/
 │   │   ├── prisma/              # schema.prisma, migrations/, seed.ts
 │   │   └── src/                 # client factory + generated client (gitignored)
 │   └── shared/                  # @freshcast/shared: Zod schemas, response types, constants
-│       └── src/schemas/         # auth, business, products, sales, receipts, chat, api
+│       └── src/schemas/         # auth, business, products, sales, chat, api
 ├── infra/                       # @freshcast/infra: AWS CDK app for the API's infrastructure (ADR-021, §12)
 │   ├── bin/freshcast.ts         # CLI entry point
 │   ├── lib/                     # stacks (account-stack, shared-stack, api-stack), app.ts, config.ts
@@ -149,15 +147,12 @@ src/
 │   │   │   ├── [id]/route.ts       # GET + DELETE
 │   │   │   ├── parse/route.ts      # POST (NL parse)
 │   │   │   └── export/route.ts     # GET (CSV download)
-│   │   ├── receipts/
-│   │   │   ├── upload/route.ts     # POST (presigned S3 upload URL)
-│   │   │   └── parse/route.ts      # POST (Textract AnalyzeExpense -> LLM receipt parser, structured fallback opt-in)
 │   │   ├── dashboard/route.ts      # GET (aggregated)
 │   │   ├── predictions/route.ts    # GET (?horizon=day|week)
 │   │   ├── insights/route.ts       # GET
 │   │   ├── chat/route.ts           # POST
 │   │   ├── email/
-│   │   │   └── weekly-summary/route.ts  # POST (bearer CRON_SECRET; currently not scheduled, see 6.7)
+│   │   │   └── weekly-summary/route.ts  # POST (bearer CRON_SECRET; currently not scheduled, see 6.6)
 │   │   └── demo/route.ts           # POST (seed demo data)
 │   ├── offline/page.tsx            # PWA offline fallback
 │   ├── manifest.ts                 # PWA manifest
@@ -178,8 +173,6 @@ src/
 │   ├── claude.ts                   # Claude API client (generateText, generateJSON)
 │   ├── email.ts                    # SES-first email utility with Resend fallback
 │   ├── ses.ts                      # AWS SES client (server-only)
-│   ├── s3.ts                       # AWS S3 client + presigned PUT helper (server-only)
-│   ├── textract.ts                 # AWS Textract AnalyzeExpense wrapper + line-item mapping
 │   ├── secrets.ts                  # Hybrid env→Secrets Manager resolver (ADR-018)
 │   ├── aws-config.ts               # Shared AWS SDK runtime config (region + credentials)
 │   ├── api-helpers.ts              # ok, errorResponse, getBusinessId, getBusinessContext
@@ -198,14 +191,11 @@ src/
 │   └── utils.ts                    # cn() utility (tailwind-merge)
 ├── prompts/
 │   ├── parser.ts                   # NL sales parser system prompt (versioned)
-│   ├── receipt-parser.ts           # Receipt line-item parser system prompt (ADR-019)
 │   ├── chat.ts                     # AI chat system prompt
 │   └── insights.ts                 # Insight generator system prompt
 ├── services/
 │   ├── sales-parser.ts             # Rule-based NL parser (fallback for typed Log/NL tab)
 │   ├── llm-sales-parser.ts         # Claude-powered NL parser (primary, with ambiguous detection)
-│   ├── llm-receipt-parser.ts       # Claude-powered receipt line-item parser (consumes structured Textract output)
-│   ├── rule-based-receipt-parser.ts # Receipt-shaped rule-based fallback (opt-in, RECEIPT_FALLBACK=structured)
 │   ├── product-matcher.ts          # Fuzzy matching (Levenshtein, substring)
 │   ├── prediction-engine.ts        # Demand prediction (moving avg + weekday + holidays)
 │   ├── insight-generator.ts        # LLM insights with template fallback
@@ -253,8 +243,7 @@ The complete Prisma schema is in `packages/db/prisma/schema.prisma`, and the ful
 | Business | `timezone` | IANA timezone for date calculations (auto-detected from browser) |
 | Business | `region` | Region code for holiday-aware predictions (default: AU-VIC) |
 | Business | `weeklyEmailEnabled` | Opt-in flag toggled via `PATCH /api/business`; drives the recipient list of `POST /api/email/weekly-summary` |
-| SalesEntry | `rawInput` | Original NL text for audit trail (also Textract `rawText` for receipt-origin entries) |
-| SalesEntry | `receiptKey` | S3 object key for receipt-origin entries (nullable) |
+| SalesEntry | `rawInput` | Original NL text for audit trail |
 | DailyInsight | `generationMethod` | `"template"` or `"llm"` — tracks which method produced the insight |
 
 ---
@@ -406,13 +395,12 @@ Two parsers with automatic fallback:
 - Users can log sales for any past date they missed
 - Selected date shown on the confirmation screen before saving
 
-**Rule-Based Parser** (`services/sales-parser.ts`) — Fallback for the typed Log/NL tab only (per ADR-019)
+**Rule-Based Parser** (`services/sales-parser.ts`) — Fallback for the typed Log/NL tab
 - Tokenizes by commas and "and"
 - Extracts quantity (number), unit (word-boundary regex), product name (remainder)
 - Fuzzy matches against product catalog via `product-matcher.ts`
 - Handles: "a dozen" → 12, "half kg" → 0.5, duplicate merging
 - Unit regex uses word boundaries to avoid matching inside product names
-- **Not** used as the receipt-path fallback — receipts are too noisy for chat-style tokenization to produce usable output. The receipt path uses the structured rule-based parser below, opt-in only.
 
 **Product Matcher** (`services/product-matcher.ts`)
 - Priority: exact → normalized (strip plural) → substring → Levenshtein (≤2) → unmatched
@@ -453,7 +441,7 @@ Two parsers with automatic fallback:
 - `getWeekSummary(businessId, timezone)` — 7-day totals with week-over-week comparison
 - `getTopProducts(businessId, timezone, limit)` — ranked by quantity
 
-The API replaces these with Sales history (§6.10).
+The API replaces these with Sales history (§6.9).
 
 ### 6.5 Chat Context Builder (ADR-012)
 
@@ -461,30 +449,7 @@ The API replaces these with Sales history (§6.10).
 
 Includes: today's sales, weekly totals by product, previous week comparison, weekday patterns, product list. Sent as the user message alongside the conversation history.
 
-### 6.6 Receipt Parser (ADR-019)
-
-Two parsers, both consuming AWS Textract `AnalyzeExpense` output (structured `LineItems` with separate description, quantity, unit price, and total fields). The chat-style `sales-parser.ts` is **not** in this pipeline — see ADR-019 for why.
-
-**Textract wrapper** (`lib/textract.ts`)
-- `extractReceiptFromS3(bucket, key)` runs `AnalyzeExpenseCommand` against an S3-hosted image and returns `{ lineItems: ReceiptLineItem[], rawText: string }`
-- `mapAnalyzeExpenseResponse(response)` is a pure mapping helper exported for unit tests
-- Field extraction filters `Type.Text` values: `ITEM`, `QUANTITY`, `UNIT_PRICE`, `PRICE`, `EXPENSE_ROW`
-
-**LLM Receipt Parser** (`services/llm-receipt-parser.ts`) — Primary
-- Sends structured line items + product list to Claude with `RECEIPT_PARSER_SYSTEM_PROMPT` (`prompts/receipt-parser.ts`)
-- Claude resolves abbreviations (`MNCD` → `Minced`, `CHKN BRST` → `Chicken Breast`, `FR` → `Free Range`), infers units from suffixes (`500G` → `g`, `12PK` → `packs`), and filters obvious non-sales rows
-- Returns `null` on API failure so the route can decide between 503 and structured fallback
-
-**Structured Rule-Based Parser** (`services/rule-based-receipt-parser.ts`) — Opt-in fallback
-- Gated by `RECEIPT_FALLBACK=structured` env var (off by default per ADR-019)
-- Per line item: filter via `NOISE_DESCRIPTION` regex (`TOTAL|GST|EFTPOS|...`), run `matchProduct(description, products)`, infer unit via `inferUnitFromDescription`, use AWS-provided quantity verbatim (default to 1 if absent)
-- Distinct from the chat-style `sales-parser.ts` — bypasses tokenization, quantity-extraction, and unit-extraction entirely (those steps are what broke on raw receipt text)
-
-**Route** (`/api/receipts/parse`)
-- LLM first → if null and `RECEIPT_FALLBACK=structured`, structured rule-based → otherwise 503 (`SERVICE_UNAVAILABLE`) with a user-facing pointer to the typed Log/NL tab
-- Response always includes the AWS-structured `lineItems` alongside the matched `parsed` items (transparency + future reconciliation flows)
-
-### 6.7 Weekly Summary Email
+### 6.6 Weekly Summary Email
 
 `services/weekly-email.ts` composes a per-business weekly digest (last week's totals + week-ahead forecast) and sends via `lib/email.ts` (SES primary, Resend fallback). Triggered by `POST /api/email/weekly-summary`, which fans out across every business with `weeklyEmailEnabled: true`.
 
@@ -495,7 +460,7 @@ Two parsers, both consuming AWS Textract `AnalyzeExpense` output (structured `Li
 
 The route never throws on per-business failure; it logs and continues, returning a `{ sent, failed, total }` summary so a single bad recipient doesn't block the rest.
 
-### 6.8 Date Utilities (ADR-013)
+### 6.7 Date Utilities (ADR-013)
 
 `lib/dates.ts` — All date operations use the business timezone.
 
@@ -511,7 +476,7 @@ These are frozen (ADR-023 §4) and go with #43. The API uses `apps/api/src/calen
 - **`BusinessCalendar.forBusiness({ timezone })`** reads the Clock once and returns a `CalendarSnapshot`: `today`, `tomorrow` (the Next-day forecast date), `weekAhead()` (the 7 dates starting tomorrow), `isFuture(date)`, `trailing(days, { weeksBack })` and `daysOf(window)`. Windows are inclusive `{ from, to }`; `trailing(7)` is 6 days ago through today, and `trailing(7, { weeksBack: 1 })` the week before. Call it once per request and pass the snapshot down, so "today" can't change mid-request.
 - `BusinessCalendar` is a singleton, so services that inject it stay singletons. An unknown timezone throws a `RangeError` (a 500) rather than falling back to UTC. Timezones are checked when the Business is created (`Intl.DateTimeFormat` in the Legacy business route; the API's route must keep that check, #36), so a bad one is a data bug.
 
-### 6.9 LLM module (API, #145)
+### 6.8 LLM module (API, #145)
 
 The Legacy services above call Claude through `apps/web/src/lib/claude.ts`, which returns `null` for every failure. The API's features call it through `apps/api/src/llm/` instead:
 
@@ -521,9 +486,9 @@ The Legacy services above call Claude through `apps/web/src/lib/claude.ts`, whic
 - **`llm.call` log line.** One per call, at `info` on success and `warn` on failure: `data: { feature, model, outcome, inputTokens, outputTokens, latencyMs }` (tokens are `null` when no reply came back), plus `businessId` from the request context. The prompt and reply are never logged. #137 adds the cost query on top.
 - **Adapters.** `LlmAdapter` is the injection token. `AnthropicAdapter` is the only file that imports `@anthropic-ai/sdk` (a lint rule enforces it). It resolves `ANTHROPIC_API_KEY` once at startup through `SecretsService`; without a key the API still starts, logs one warning and every call returns `unconfigured`. `FakeLlmAdapter` is the scripted test double (see [Testing](TESTING.md#api-tests)).
 - **Config** (`llm.config.ts`): the model (`claude-haiku-4-5-20251001`, the Legacy snapshot; the Haiku 5.5 evaluation is #147), the deadline and the retry count.
-- **Feature modules own the rest.** Each imports `LlmModule` and owns its prompt, schema and fallback, and returns how its result was made (`parseMethod` or `generationMethod`), so a controller makes one call. The fallbacks stay as they are: Natural language falls back to the rule-based parser; Receipt photo to the structured rule-based parser when `RECEIPT_FALLBACK=structured`, otherwise 503; Insights to templates; Chat answers 503 Problem Details.
+- **Feature modules own the rest.** Each imports `LlmModule` and owns its prompt, schema and fallback, and returns how its result was made (`parseMethod` or `generationMethod`), so a controller makes one call. The fallbacks stay as they are: Natural language falls back to the rule-based parser; Insights to templates; Chat answers 503 Problem Details.
 
-### 6.10 Sales history (API, #162)
+### 6.9 Sales history (API, #162)
 
 The Legacy API totals Sales items in seven places (four functions in `analytics.ts`, two reads in `insight-generator.ts`, one in `chat-context.ts`), each with its own query, loop and window edges. The API has one read path in `apps/api/src/sales-history/`; the products (#36), dashboard and Insights (#39), Chat (#41) and Weekly summary (#42) slices use it and delete their Legacy copies.
 
@@ -616,11 +581,9 @@ Settings accessible from dashboard header (⚙ Settings link).
 |---------|---------|------|
 | Neon | PostgreSQL (serverless) | Free tier |
 | AWS Amplify | Hosting + deployment (primary) | Free tier (build minutes + SSR Lambda invocations) |
-| Anthropic (Claude Haiku 4.5) | NL parsing, insights, chat, receipt mapping | ~$1-5/month at moderate usage |
+| Anthropic (Claude Haiku 4.5) | NL parsing, insights, chat | ~$1-5/month at moderate usage |
 | Amazon SES | Primary email delivery (auth + weekly summary) | Free tier (sandbox mode: verified recipients only) |
 | Amazon EventBridge | Weekly summary scheduler (removed; rebuild planned in #42) | n/a |
-| Amazon S3 | Receipt image storage (presigned PUT) | Pennies/month at expected receipt volumes |
-| Amazon Textract `AnalyzeExpense` | Structured receipt OCR | ~$0.01/page (≈10× `DetectDocumentText`); pennies/business/month at expected receipt volumes |
 | AWS Secrets Manager | Vendor API keys + cron secret (3 secrets) | ~$0.40/month/secret + per-call charges |
 | Resend | Fallback email delivery | Free tier (3000/month) |
 | Sentry | Error tracking (SDK initialization fix pending, #68) | Free developer tier |
@@ -648,11 +611,8 @@ Locally, the web app reads `apps/web/.env`, the API reads `apps/api/.env` and Pr
 | `AWS_ACCESS_KEY_ID` | No | Backward-compatible fallback access key variable |
 | `AWS_SECRET_ACCESS_KEY` | No | Backward-compatible fallback secret key variable |
 | `SES_FROM_EMAIL` | No | Verified sender email for SES |
-| `S3_RECEIPTS_BUCKET` | No | S3 bucket for receipt image uploads and OCR parsing |
-| `RECEIPT_UPLOAD_ENABLED` | No | Set to `true` to enable receipt photo upload and parsing. Off by default: when unset, the Log page hides the upload button and both receipt endpoints return `503 FEATURE_DISABLED`. To enable in production it must also be added to the `amplify.yml` env allowlist (ADR-017). |
 | `RESEND_API_KEY` | No | Fallback provider API key (used when SES is unavailable) |
 | `CRON_SECRET` | No | Shared secret for invoking cron-triggered routes (e.g. weekly summary) |
-| `RECEIPT_FALLBACK` | No | Set to `structured` to enable the structured rule-based fallback on `/api/receipts/parse` when the LLM is unavailable. Off by default per ADR-019 — see Phase 32.1.3 for the broader feature-flag plan. `apps/api` validates it at startup: any value other than `structured` stops the API |
 | `NEXT_PUBLIC_SENTRY_DSN` | No | Sentry DSN — intentionally exposed to the browser; the only `NEXT_PUBLIC_*` value in the app |
 
 ### Loading mechanism (Amplify SSR)
@@ -661,7 +621,7 @@ Per **ADR-017**, no environment variables are listed under `next.config.ts` `env
 
 Amplify Hosting injects Console env vars into the **build container** but does not propagate them to the **SSR Lambda**. To bridge the gap, `amplify.yml` writes the relevant Console vars into `.env.production` immediately before `next build`, where Next.js's native `.env` loader picks them up for both the build and the SSR runtime. Server-only vars stay server-side; only `NEXT_PUBLIC_*` cross into the client bundle.
 
-Server-only modules that read secret env vars (`apps/web/src/lib/{prisma,env,email,ses,claude,s3,aws-config,secrets}.ts`) carry an `import "server-only"` guard so that any future client-side import fails the build instead of silently leaking values into a client chunk.
+Server-only modules that read secret env vars (`apps/web/src/lib/{prisma,env,email,ses,claude,aws-config,secrets}.ts`) carry an `import "server-only"` guard so that any future client-side import fails the build instead of silently leaking values into a client chunk.
 
 ### Secrets Manager (hybrid resolver)
 
@@ -724,7 +684,7 @@ A repository ruleset protects `main`: changes arrive through pull requests, the 
 - **Allowlisted env vars** are written to `apps/web/.env.production` before the build (ADR-017).
 - **Build:** `pnpm turbo run build --filter=@freshcast/web`; artifacts come from `apps/web/.next`.
 
-**Post-build alias step:** Turbopack externalizes some packages (`@prisma/client`, `pg`, `@aws-sdk/client-s3`, OpenTelemetry hooks) through hashed alias symlinks in `.next/node_modules`, with relative targets sized for the `apps/web` depth. Amplify deploys the app root flattened to `/var/task`, which breaks those links: in #67, every route using these packages failed to load. `scripts/materialize-next-aliases.mjs` replaces the links with real copies, and the build fails if any remain. Recheck it on Next.js upgrades.
+**Post-build alias step:** Turbopack externalizes some packages (`@prisma/client`, `pg`, OpenTelemetry hooks) through hashed alias symlinks in `.next/node_modules`, with relative targets sized for the `apps/web` depth. Amplify deploys the app root flattened to `/var/task`, which breaks those links: in #67, every route using these packages failed to load. `scripts/materialize-next-aliases.mjs` replaces the links with real copies, and the build fails if any remain. Recheck it on Next.js upgrades.
 
 ### 11.4 Preview branches
 
@@ -821,7 +781,7 @@ https://api.freshcast.site ─▶ ALB :443 (ACM certificate; :80 redirects to :4
 - **Image:** the stack parameter `ImageTag` (a git SHA) picks the `freshcast-api` image, and `APP_VERSION` is set to the same value so `/health/live` reports it. CDK owns the tag: a deploy passes `--parameters ImageTag=<sha>` (§12.3), and a deploy without it keeps the previous value, so `cdk diff` on a pull request never shows an image change. The parameter has no default.
 - **Secrets:** created by hand in Secrets Manager and only referenced by CDK (ADR-021).
   - Execution role (ECS, when a task starts): `freshcast/database-url` and `freshcast/auth-secret`, injected as `DATABASE_URL` and `AUTH_SECRET`. `AUTH_SECRET` must equal the App's (ADR-023 §10).
-  - Task role (the API, while it runs): `freshcast/anthropic-api-key`, read by `SecretsService` (ADR-018). Nothing else: S3, Textract and SES permissions come with #40, #42 and #46.
+  - Task role (the API, while it runs): `freshcast/anthropic-api-key`, read by `SecretsService` (ADR-018). Nothing else: SES permissions come with #42 and #46.
   - ECS reads secrets only when a task starts, so a changed value needs new tasks: `aws ecs update-service --force-new-deployment` ([CONTRIBUTING](../CONTRIBUTING.md#infrastructure-aws-cdk)). `cdk deploy` with an unchanged template starts none.
   - Stacks reference each secret by its complete ARN: `config.apiEnvironments` holds the name with the 6-character suffix Secrets Manager adds (`freshcast/auth-secret-pZBxRx`). A name alone isn't safe as an ARN: Secrets Manager reads one ending in a hyphen and 6 characters as complete, so `freshcast/auth-secret` would mean a secret called `freshcast/auth`. Changing a value keeps the suffix; recreating a secret changes it, and `config.ts` must follow.
 - **Logs:** the container writes to a log group named by CloudFormation (the stack's `LogGroupName` output; 30 days, retained if the stack is deleted). A fixed name would make a recreated stack fail, because the retained group would already exist.

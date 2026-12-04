@@ -6,7 +6,6 @@ import {
   createSalesSchema,
   parseSalesSchema,
   productInputSchema,
-  receiptUploadSchema,
   updateProductSchema,
   type ParsedItem,
 } from "@freshcast/shared";
@@ -131,7 +130,7 @@ export function createHandlers(scenario: Scenario = onboarded) {
     http.post("/api/sales", async ({ request }) => {
       const body = await parseBody(request, createSalesSchema);
       if (!body.success) return invalid(body.error);
-      const { date, inputMethod, rawInput, receiptKey, items } = body.data;
+      const { date, inputMethod, rawInput, items } = body.data;
       if (items.some((i) => !findProduct(i.productId))) {
         return fail(400, "VALIDATION_ERROR", "One or more products do not belong to your business");
       }
@@ -140,7 +139,6 @@ export function createHandlers(scenario: Scenario = onboarded) {
         date: `${date}T00:00:00.000Z`,
         inputMethod,
         rawInput: rawInput ?? null,
-        receiptKey: receiptKey ?? null,
         createdAt: `${date}T12:00:00.000Z`,
         items: items.map((i, n) => ({
           id: `item_new_${n}`,
@@ -175,36 +173,6 @@ export function createHandlers(scenario: Scenario = onboarded) {
         }));
       return ok({ parsed, unmatched: [], parseMethod: "rule-based" });
     }),
-
-    // Receipts
-    http.post("/api/receipts/upload", async ({ request }) => {
-      const body = await parseBody(request, receiptUploadSchema);
-      if (!body.success) return invalid(body.error);
-      return ok({
-        key: `receipts/${business.id}/receipt.jpg`,
-        uploadUrl: "https://receipts.example.com/upload",
-        previewUrl: "https://receipts.example.com/preview",
-        expiresInSeconds: 300,
-      });
-    }),
-    http.put("https://receipts.example.com/upload", () => new Response(null, { status: 200 })),
-    http.post("/api/receipts/parse", () =>
-      ok({
-        parsed: products.slice(0, 2).map<ParsedItem>((p) => ({
-          rawText: p.name,
-          product: p.name,
-          productId: p.id,
-          quantity: 2,
-          unit: p.defaultUnit,
-          matched: true,
-          status: "ok",
-        })),
-        unmatched: [],
-        source: "receipt",
-        key: `receipts/${business.id}/receipt.jpg`,
-        extractedText: products.slice(0, 2).map((p) => `${p.name} 2`).join("\n"),
-      }),
-    ),
 
     // Chat
     http.post("/api/chat", async ({ request }) => {

@@ -39,6 +39,9 @@ All notable changes to Freshcast are documented here.
 
 - Every colour in the web app comes from a semantic token in `globals.css` (#96), ahead of the new Brand and the dark Appearance. Components use the shadcn tokens (`background`, `card`, `foreground`, `muted`, `primary`, `destructive`, `border`, `chart-1`–`chart-5`) plus Freshcast's own (`soft-foreground`, `faint-foreground`, `primary-strong`, `highlight`, `success`, `warning`, `inverse`), and the palette utilities (`bg-cream`, `text-ink`, `bg-terra` and the rest) are gone. Each token has a dark value, so the App now renders consistently under the `dark` class; the light Appearance is unchanged. Badge variants `olive`, `gold` and `ink` are now `success`, `warning` and `inverse` (the unused `plum` is removed), and the Button's `dark` variant is `inverse`. The viewport and manifest theme colours now share one value, the page background.
 
+### Removed
+- Receipt photo input, which had been switched off since v1.2.0. The App no longer has `POST /api/receipts/upload` or `POST /api/receipts/parse`, the Textract and S3 wrappers, the receipt parsers or the "From receipt" badge, and the API's env schema drops `RECEIPT_FALLBACK`. A migration drops `SalesEntry.receiptKey`, and `POST /api/sales` no longer accepts `receiptKey`. `RECEIPT_UPLOAD_ENABLED`, `RECEIPT_FALLBACK` and `S3_RECEIPTS_BUCKET` are no longer read. ADR-019 is superseded.
+
 ### Fixed
 - Removed `PUT /api/sales/[id]` from the Legacy API (#110). It accepted product IDs from another business, and the App never called it; `DELETE` and `GET` on the same path are unchanged, and `PUT` now returns `405`. `@freshcast/shared` no longer exports `updateSalesItemsSchema`.
 - The API now writes its startup logs when startup fails. Nest held them in a buffer that is only flushed once the server is listening, so a failed start, such as an unreachable database, exited without a log line.
