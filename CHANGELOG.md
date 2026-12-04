@@ -43,6 +43,7 @@ All notable changes to Freshcast are documented here.
 
 ### Removed
 - The Legacy `GET`, `POST` and `PATCH /api/products` route (#36): the App has called the API's `/products` endpoints since the switch, so the route was kept only for rollback. `@freshcast/shared` drops `updateProductSchema`, the Legacy PATCH body with the ID in it; the API keeps `updateProductBodySchema`.
+- The unused `SalesEntry.receiptKey` column (#193), the last step of the receipt photo removal below. The `drop_receipt_key_from_sales_entry` migration drops it; apply it in production only once the App and the API both run a build without `receiptKey`, or their reads of `SalesEntry` fail. The receipt images in `S3_RECEIPTS_BUCKET` are deleted or set to expire, since nothing links them to a Business any more.
 - Receipt photo input, which had been switched off since v1.2.0. The App no longer has `POST /api/receipts/upload` or `POST /api/receipts/parse`, the Textract and S3 wrappers, the receipt parsers or the "From receipt" badge, and the API's env schema drops `RECEIPT_FALLBACK`. `POST /api/sales` no longer accepts `receiptKey`. The `SalesEntry.receiptKey` column stays, unused, until a later migration drops it (expand → switch → delete), because the Legacy API and the API share the database. Receipt images already in the `S3_RECEIPTS_BUCKET` bucket are not deleted by this change; empty the bucket or add a lifecycle rule before the column is dropped. `RECEIPT_UPLOAD_ENABLED`, `RECEIPT_FALLBACK` and `S3_RECEIPTS_BUCKET` are no longer read. ADR-019 is superseded.
 
 ### Fixed

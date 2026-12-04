@@ -3,7 +3,7 @@
 **Status:** Superseded (feature removed 2026-12-04)
 **Date:** 2026-05-06
 
-> **Update (2026-12-04):** Receipt photo input has been removed from Freshcast: the upload and parse endpoints, Textract and S3 code and both receipt parsers are gone, and #40 and #63 are closed. This ADR is kept as a record. Reading receipts may come back as a new design with its own ADR. The unused `SalesEntry.receiptKey` column is dropped in a later migration, once the App and the API no longer read it.
+> **Update (2026-12-04):** Receipt photo input has been removed from Freshcast: the upload and parse endpoints, Textract and S3 code and both receipt parsers are gone, and #40 and #63 are closed. This ADR is kept as a record. Reading receipts may come back as a new design with its own ADR. The unused `SalesEntry.receiptKey` column is dropped by the `drop_receipt_key_from_sales_entry` migration (#193).
 
 > **Update (2026-10-01):** receipt upload and parsing are switched off by default behind `RECEIPT_UPLOAD_ENABLED` (#62). Textract is a billed service outside the Anthropic spend cap, and the parse endpoint had no rate limit. Both receipt endpoints are now rate limited per business, and uploads are capped at 10 MB through the signed `Content-Length`. Replacing Textract with Claude image input is being evaluated in #63; that decision will get its own ADR.
 
