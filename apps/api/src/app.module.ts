@@ -7,6 +7,7 @@ import { DatabaseModule } from "./database/database.module.js";
 import { GuardsModule } from "./guards/guards.module.js";
 import { HealthModule } from "./health/health.module.js";
 import { LoggingModule } from "./logging/logging.module.js";
+import { ProductsModule } from "./products/products.module.js";
 import { SecretsModule } from "./secrets/secrets.module.js";
 
 @Module({
@@ -23,6 +24,7 @@ import { SecretsModule } from "./secrets/secrets.module.js";
     // Session authentication, then rate limiting, on every route.
     GuardsModule,
     HealthModule,
+    ProductsModule,
   ],
   providers: [...HTTP_PIPELINE],
 })
