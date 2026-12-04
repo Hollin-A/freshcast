@@ -33,7 +33,6 @@ Freshcast helps small business owners (market vendors, butchers, cafés) track w
 
 - **Natural language sales input** — type "sold 20 eggs, 30kg beef" and the parser extracts structured data
 - **Manual form input** — tap through a product list with quantity fields
-- **Receipt photo upload** — snap a supplier or POS receipt; AWS Textract `AnalyzeExpense` extracts structured line items, the LLM maps them to your products, and you confirm before saving. *Currently switched off by default (`RECEIPT_UPLOAD_ENABLED`); see [ADR-019](docs/adr/019-receipt-ocr-hardening.md).*
 - **Demand predictions** — "You may need ~25 eggs tomorrow" based on weekday patterns and recent trends, with holiday-aware adjustments
 - **Auto-generated insights** — "Egg sales increased 23% this week", "Friday is your strongest day"
 - **AI chat** — ask questions about your own data ("what sold best this week?")
@@ -42,7 +41,7 @@ Freshcast helps small business owners (market vendors, butchers, cafés) track w
 
 ## How it works
 
-- **Sales parsing** is LLM-primary with a rule-based fallback. Typed input goes to Claude Haiku (raw text + the user's product catalogue) to extract structured `{product, quantity, unit}` items; if the LLM is unavailable, a rule-based parser tokenizes and fuzzy-matches against the catalogue. Receipts take a separate path — AWS Textract `AnalyzeExpense` returns structured line items that an LLM maps to known products (per [ADR-019](docs/adr/019-receipt-ocr-hardening.md)). Everything flows through the same unit normalizer and confirmation screen before saving.
+- **Sales parsing** is LLM-primary with a rule-based fallback. Typed input goes to Claude Haiku (raw text + the user's product catalogue) to extract structured `{product, quantity, unit}` items; if the LLM is unavailable, a rule-based parser tokenizes and fuzzy-matches against the catalogue. Both paths flow through the same unit normalizer and confirmation screen before saving.
 - **Demand prediction** blends a weekday pattern with a recent-trend signal, applies holiday-aware adjustments, and scores confidence by data volume and variance. Predictions begin after 5 days of data.
 - **Insights** are LLM-generated (Claude Haiku) with a template fallback, computed on-demand when dashboard data is stale and cached to avoid redundant LLM calls.
 
@@ -60,11 +59,9 @@ Full algorithms, weights, and service contracts are documented in [Architecture]
 | Auth | Auth.js v5 (Credentials provider, JWT) |
 | Database | PostgreSQL (Neon serverless) |
 | ORM | Prisma v7 (ESM, PrismaPg adapter) in `@freshcast/db` |
-| AI | Claude Haiku (Anthropic) — NL parsing, insights, chat, receipt mapping |
+| AI | Claude Haiku (Anthropic) — NL parsing, insights, chat |
 | Email | Amazon SES (primary), Resend (fallback) |
 | Scheduling | Paused; to be rebuilt on EventBridge Scheduler + SQS ([#42](https://github.com/Hollin-A/freshcast/issues/42)) |
-| OCR | Amazon Textract `AnalyzeExpense` (receipts) |
-| Storage | Amazon S3 (receipt images, presigned uploads) |
 | Secrets | AWS Secrets Manager (vendor API keys, hybrid env→SM resolver) |
 | Monitoring | Structured JSON logs with request IDs (CloudWatch); Sentry (initialization fix pending, [#68](https://github.com/Hollin-A/freshcast/issues/68)) |
 | i18n | next-intl (externalized strings) |
@@ -82,7 +79,6 @@ Client (Browser, PWA) — forms validate with @freshcast/shared
         │     ├── Auth (signup, login, password reset, email verification)
         │     ├── Business & Products (CRUD)
         │     ├── Sales (parse, create, list, edit, delete, export CSV)
-        │     ├── Receipts (presigned upload, OCR + parse; off by default)
         │     ├── Dashboard (aggregated single-call)
         │     ├── Predictions & Insights (cached + on-demand)
         │     ├── Chat (AI-powered Q&A)
@@ -90,7 +86,6 @@ Client (Browser, PWA) — forms validate with @freshcast/shared
         │     └── Health & Demo
         ├── Services
         │     ├── Sales Parser (LLM + rule-based fallback)
-        │     ├── Receipt Parser (LLM + structured rule-based, opt-in fallback)
         │     ├── Product Matcher (fuzzy matching)
         │     ├── Analytics (trends, comparisons)
         │     ├── Prediction Engine (moving averages + weekday + holidays)
@@ -99,7 +94,6 @@ Client (Browser, PWA) — forms validate with @freshcast/shared
         │     └── Weekly Email (summary + forecast; scheduling paused)
         ├── AWS Services
         │     ├── SES (auth emails)
-        │     ├── S3 + Textract `AnalyzeExpense` (receipts)
         │     └── Secrets Manager (Anthropic, Resend, cron secret)
         ├── @freshcast/shared — Zod schemas, API response types, shared constants
         └── @freshcast/db — Prisma client factory → PostgreSQL (Neon)
@@ -147,11 +141,11 @@ cp apps/api/.env.example apps/api/.env
 cp packages/db/.env.example packages/db/.env
 ```
 
-- **`apps/web/.env`** (the App): `DATABASE_URL`, `AUTH_SECRET` and `AUTH_URL` are required. The rest (`API_URL`, Claude, AWS, Receipts, email, Sentry) is optional and commented out, with what happens when each is unset.
+- **`apps/web/.env`** (the App): `DATABASE_URL`, `AUTH_SECRET` and `AUTH_URL` are required. The rest (`API_URL`, Claude, AWS, email, Sentry) is optional and commented out, with what happens when each is unset.
 - **`apps/api/.env`** (the API): `DATABASE_URL` and `AUTH_SECRET` are required, with `AUTH_SECRET` matching `apps/web/.env` so the API can read the App's session cookie. `src/config/env.schema.ts` validates it at startup.
 - **`packages/db/.env`** (Prisma commands): only `DATABASE_URL`, the same value as the App's.
 
-Generate `AUTH_SECRET` with `npx auth secret`. LLM features degrade gracefully without `ANTHROPIC_API_KEY` (see the template and [ADR-019](docs/adr/019-receipt-ocr-hardening.md)). In production, vendor API keys and the cron secret come from AWS Secrets Manager through a hybrid env→SM resolver ([ADR-018](docs/adr/018-secrets-manager.md)); local dev uses plain env vars.
+Generate `AUTH_SECRET` with `npx auth secret`. LLM features degrade gracefully without `ANTHROPIC_API_KEY` (see the template). In production, vendor API keys and the cron secret come from AWS Secrets Manager through a hybrid env→SM resolver ([ADR-018](docs/adr/018-secrets-manager.md)); local dev uses plain env vars.
 
 Set up the database by applying the migrations in `packages/db/prisma/migrations`:
 

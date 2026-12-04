@@ -1,9 +1,9 @@
 // Replaces the symlinks Turbopack creates in `.next/node_modules` with real
 // copies of the packages they point to.
 //
-// Turbopack externalizes packages such as @prisma/client, pg and
-// @aws-sdk/client-s3 through hashed aliases (e.g. `@prisma/client-<hash>`)
-// that are relative symlinks into the hoisted root node_modules. In the
+// Turbopack externalizes packages such as @prisma/client and pg through
+// hashed aliases (e.g. `@prisma/client-<hash>`) that are relative symlinks
+// into the hoisted root node_modules. In the
 // monorepo the links are sized for the apps/web folder depth, but Amplify
 // Hosting deploys the app root flattened to /var/task, so the links point
 // outside the deployment and every route that imports these packages fails

@@ -203,11 +203,11 @@ describe("LlmService", () => {
     it("logs null tokens when no reply came back", async () => {
       fake.fail();
 
-      await service.generate(request({ feature: "receipt_photo" }));
+      await service.generate(request({ feature: "chat" }));
 
       expect(warn).toHaveBeenCalledWith(
         {
-          data: expect.objectContaining({ feature: "receipt_photo", outcome: "upstream", inputTokens: null, outputTokens: null }),
+          data: expect.objectContaining({ feature: "chat", outcome: "upstream", inputTokens: null, outputTokens: null }),
           err: expect.any(Error),
         },
         "llm.call"

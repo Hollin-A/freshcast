@@ -119,6 +119,7 @@ model SalesEntry {
   date        DateTime    @db.Date
   inputMethod InputMethod @default(MANUAL)
   rawInput    String?
+  /// Unused since receipt photo input was removed. Dropped by a later migration once the App and the API no longer read it (expand → switch → delete).
   receiptKey  String?
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt

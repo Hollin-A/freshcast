@@ -30,7 +30,7 @@ A `ui/` branch may only change the frontend presentation files listed in [`.gith
 On top of the path list, the guard rejects a `ui/` change that:
 
 - adds a server action (a `"use server"` directive), a route handler (`route.*`) or an `actions.*` file
-- adds, removes or edits a line in an allowed file that imports or calls `@/lib/auth`, `@/lib/prisma` or `@/lib/s3`, reads `session`, or calls `redirect(`. Pages and layouts in `(app)` still load their own data, so these lines are how a UI change could reach the backend. The check works line by line: it catches imports, calls and the auth gate, not every line of a multi-line query.
+- adds, removes or edits a line in an allowed file that imports or calls `@/lib/auth` or `@/lib/prisma`, reads `session`, or calls `redirect(`. Pages and layouts in `(app)` still load their own data, so these lines are how a UI change could reach the backend. The check works line by line: it catches imports, calls and the auth gate, not every line of a multi-line query.
 - adds scripts to `public/` or changes `sw-register.tsx`, since a service worker controls caching of API responses
 - touches the guard itself (`.github/`, `scripts/`, `.claude/`), whatever `.github/ui-paths` says
 

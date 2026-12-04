@@ -26,7 +26,6 @@ export const E2E_APP_ENV: Record<string, string> = {
   ANTHROPIC_API_KEY: "",
   RESEND_API_KEY: "",
   CRON_SECRET: "",
-  RECEIPT_UPLOAD_ENABLED: "false",
 };
 
 /** The owner the global setup seeds, matching the `onboarded` fixture. */

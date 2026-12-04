@@ -26,7 +26,7 @@ async function handlePost(request: Request) {
       });
     }
 
-    const { date, inputMethod, rawInput, receiptKey, items } = result.data;
+    const { date, inputMethod, rawInput, items } = result.data;
     const entryDate = new Date(date + "T00:00:00Z");
 
     // Check date is not in the future (using business timezone)
@@ -58,7 +58,6 @@ async function handlePost(request: Request) {
         date: entryDate,
         inputMethod,
         rawInput: rawInput ? sanitizeText(rawInput) : null,
-        receiptKey: receiptKey ?? null,
         businessId,
         items: {
           create: items.map((item) => ({

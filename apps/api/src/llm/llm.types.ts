@@ -1,7 +1,7 @@
 import type { z } from "zod";
 
 /** The features that call Claude. Each owns its prompt, schema and fallback. */
-export type LlmFeature = "natural_language" | "receipt_photo" | "insights" | "chat";
+export type LlmFeature = "natural_language" | "insights" | "chat";
 
 /** Text-only turns (#63 adds image blocks if its ADR picks vision). */
 export interface LlmMessage {

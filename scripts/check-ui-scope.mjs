@@ -7,7 +7,7 @@
 //
 // Diff mode reads the patterns from <base>, so a ui/* branch can't widen
 // its own allowlist. On top of the path check, it rejects server actions
-// and changed lines that touch auth, Prisma or S3 in allowed files.
+// and changed lines that touch auth or Prisma in allowed files.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
@@ -25,7 +25,7 @@ const USE_SERVER = /^\s*["']use server["'];?\s*$/m;
 // Lines that load data, check the session or redirect in server components.
 // A line-level heuristic: it catches imports, calls and the auth gate, not
 // every line of a multi-line query.
-const SERVER_DATA = /@\/lib\/(prisma|auth|s3)\b|\bprisma\.|\bauth\(|\bsession\b|\bredirect\(/;
+const SERVER_DATA = /@\/lib\/(prisma|auth)\b|\bprisma\.|\bauth\(|\bsession\b|\bredirect\(/;
 
 // Content checks apply to code; prose like CHANGELOG.md can mention auth.
 const isCode = (file) => /\.[cm]?[jt]sx?$/.test(file);
@@ -76,7 +76,7 @@ export function contentViolation(before, after) {
   if (USE_SERVER.test(after)) return 'adds or keeps a "use server" directive (server action)';
   const was = serverDataLines(before).join("\n");
   const now = serverDataLines(after).join("\n");
-  if (was !== now) return "changes lines that touch auth, Prisma or S3";
+  if (was !== now) return "changes lines that touch auth or Prisma";
   return null;
 }
 

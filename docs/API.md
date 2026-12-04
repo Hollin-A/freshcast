@@ -39,7 +39,6 @@ The client helper `apiFetch` (`apps/web/src/lib/api-client.ts`) unwraps `data` a
 - [Business](#business)
 - [Products](#products)
 - [Sales](#sales)
-- [Receipts (S3 + OCR)](#receipts-s3--ocr)
 - [Analytics & Insights](#analytics--insights)
 - [AI Chat](#ai-chat)
 - [Email (Cron)](#email-cron)
@@ -349,7 +348,6 @@ Records a new sales entry for the business.
   "date": "YYYY-MM-DD (must not be in the future)",
   "inputMethod": "NATURAL_LANGUAGE | MANUAL",
   "rawInput": "string (max 1000 chars, optional — used for NL entries)",
-  "receiptKey": "string (optional S3 key for receipt-origin entries)",
   "items": [
     {
       "productId": "string",
@@ -473,114 +471,6 @@ Parses a natural-language sales description into structured line items using Cla
 ```
 
 **Error codes:** `UNAUTHORIZED` (401), `VALIDATION_ERROR` (400), `INTERNAL_ERROR` (500)
-
----
-
-## Receipts (S3 + OCR)
-
-### `POST /api/receipts/upload`
-
-Generates a presigned S3 upload URL for receipt images.
-
-**Availability:** receipt upload and parsing are off unless `RECEIPT_UPLOAD_ENABLED=true`. When off, both receipt endpoints return `503 FEATURE_DISABLED` (see ADR-019).
-
-**Auth required:** Yes
-
-**Request body:**
-```json
-{
-  "fileName": "receipt.jpg",
-  "contentType": "image/jpeg",
-  "fileSize": 482133
-}
-```
-
-**Response `200`:**
-```json
-{
-  "key": "receipts/<businessId>/<timestamp>-<uuid>-receipt.jpg",
-  "uploadUrl": "https://...",
-  "previewUrl": "https://...",
-  "expiresInSeconds": 300
-}
-```
-
-**Notes:**
-- Allowed content types: JPEG, PNG, WEBP
-- `fileSize` is in bytes, maximum 10 MB (`RECEIPT_MAX_UPLOAD_BYTES`). It's signed into `uploadUrl` as `Content-Length`, so S3 rejects an upload of a different size.
-- Rate limit: 20 upload URLs per business per hour
-- `key` is business-scoped and later passed to parse and save APIs
-- Requires `S3_RECEIPTS_BUCKET` and valid AWS credentials/role
-
-**Error codes:** `UNAUTHORIZED` (401), `VALIDATION_ERROR` (400), `RATE_LIMITED` (429), `FEATURE_DISABLED` (503), `SERVICE_UNAVAILABLE` (503 — bucket not configured), `INTERNAL_ERROR` (500)
-
----
-
-### `POST /api/receipts/parse`
-
-Runs OCR on an uploaded receipt image using **Amazon Textract `AnalyzeExpense`** (the receipt/invoice-shaped API), then maps the structured line items through the LLM receipt parser. Receipts are LLM-only by default per ADR-019; the structured rule-based fallback can be opted into via `RECEIPT_FALLBACK=structured`. When neither path produces a result, the route returns 503 rather than emitting low-quality parsed items.
-
-**Auth required:** Yes
-
-**Request body:**
-```json
-{
-  "key": "receipts/<businessId>/<...>.jpg"
-}
-```
-
-**Response `200`:**
-```json
-{
-  "parsed": [...],
-  "unmatched": [...],
-  "parseMethod": "llm | rule-based-structured",
-  "source": "receipt",
-  "key": "receipts/<businessId>/<...>.jpg",
-  "extractedText": "...",
-  "lineItems": [
-    {
-      "description": "FREE RANGE EGGS 12PK",
-      "quantity": 1,
-      "unit": null,
-      "unitPrice": 9.50,
-      "total": 9.50,
-      "rawRow": "FREE RANGE EGGS 12PK    $9.50"
-    }
-  ]
-}
-```
-
-`lineItems` is the AWS-structured intermediate representation, returned alongside `parsed` for transparency and to support future reconciliation flows. `parseMethod` is always `"llm"` unless the operator has explicitly enabled the structured fallback.
-
-**Response `503` — LLM unavailable (structured fallback disabled):**
-```json
-{
-  "error": {
-    "code": "SERVICE_UNAVAILABLE",
-    "message": "Receipt reading needs our AI service, which is temporarily unavailable. Please try again in a few minutes, or type your sale on the Log tab — that still works."
-  }
-}
-```
-
-**Response `503` — no readable line items detected:**
-```json
-{
-  "error": {
-    "code": "SERVICE_UNAVAILABLE",
-    "message": "No readable line items were detected in the receipt image."
-  }
-}
-```
-
-**Rate limit:** 20 parses per business per hour (each parse calls Textract and Claude).
-
-**Error codes:** `UNAUTHORIZED` (401), `FORBIDDEN` (403), `VALIDATION_ERROR` (400), `RATE_LIMITED` (429), `FEATURE_DISABLED` (503 — receipts switched off), `SERVICE_UNAVAILABLE` (503 — Textract failure, no detected line items, or LLM unavailable with the structured fallback disabled), `INTERNAL_ERROR` (500)
-
-**Environment variable naming note:**
-- Preferred: `APP_AWS_REGION`, `APP_AWS_ACCESS_KEY_ID`, `APP_AWS_SECRET_ACCESS_KEY`
-- Backward-compatible fallback: `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`
-- `RECEIPT_FALLBACK=structured` (optional) — opt into the structured rule-based fallback when the LLM is unavailable. Off by default per ADR-019; pending the broader feature-flag system in Phase 32.1.3.
 
 ---
 
@@ -804,8 +694,8 @@ Populates the account with 14 days of realistic sample sales data. Only availabl
 | `id` | string | CUID |
 | `date` | date | Local business date (`@db.Date`, no time component) |
 | `inputMethod` | enum | `NATURAL_LANGUAGE \| MANUAL` |
-| `rawInput` | string? | Original NL text (or Textract `rawText` for receipt-origin entries) — kept for audit |
-| `receiptKey` | string? | S3 object key when entry originated from a receipt upload |
+| `rawInput` | string? | Original NL text — kept for audit |
+| `receiptKey` | null | Unused since receipt photo input was removed; to be dropped |
 | `businessId` | string | FK → Business |
 | `createdAt` | datetime | |
 | `updatedAt` | datetime | |

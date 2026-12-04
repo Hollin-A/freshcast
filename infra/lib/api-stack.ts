@@ -216,7 +216,7 @@ export class ApiStack extends Stack {
     });
 
     // The API reads these itself, through the task role (least privilege:
-    // S3, Textract and SES come with #40, #42 and #46).
+    // SES comes with #42 and #46).
     for (const [envName, secretId] of Object.entries(environment.secrets.runtime)) {
       secretsmanager.Secret.fromSecretCompleteArn(
         this,

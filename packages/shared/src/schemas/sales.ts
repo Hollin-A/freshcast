@@ -13,7 +13,6 @@ export const createSalesSchema = z.object({
   date: z.iso.date(),
   inputMethod: z.enum(["NATURAL_LANGUAGE", "MANUAL"]),
   rawInput: z.string().max(1000).optional().nullable(),
-  receiptKey: z.string().max(1024).optional().nullable(),
   items: salesItemsSchema,
 });
 
@@ -22,7 +21,7 @@ export const parseSalesSchema = z.object({
   text: z.string().min(1).max(1000),
 });
 
-// One parsed line from the sales and receipt parsers, shown on the
+// One parsed line from the sales parsers, shown on the
 // confirmation screen before saving.
 export type ParsedItem = {
   rawText: string;
