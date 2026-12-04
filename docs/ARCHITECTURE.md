@@ -244,7 +244,6 @@ The complete Prisma schema is in `packages/db/prisma/schema.prisma`, and the ful
 | Business | `region` | Region code for holiday-aware predictions (default: AU-VIC) |
 | Business | `weeklyEmailEnabled` | Opt-in flag toggled via `PATCH /api/business`; drives the recipient list of `POST /api/email/weekly-summary` |
 | SalesEntry | `rawInput` | Original NL text for audit trail |
-| SalesEntry | `receiptKey` | Unused since receipt photo input was removed; always `null` for new entries. Dropped in a later migration |
 | DailyInsight | `generationMethod` | `"template"` or `"llm"` — tracks which method produced the insight |
 
 ---
