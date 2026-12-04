@@ -72,11 +72,11 @@ describe("contentViolation", () => {
 
   test("rejects removing the auth gate", () => {
     const page = 'const session = await auth();\nif (!session?.user) redirect("/login");\n<Page />';
-    assert.match(contentViolation(page, "<Page />"), /auth, Prisma or S3/);
+    assert.match(contentViolation(page, "<Page />"), /auth or Prisma/);
   });
 
   test("rejects adding a Prisma call", () => {
-    assert.match(contentViolation("", "await prisma.salesEntry.deleteMany()"), /auth, Prisma or S3/);
+    assert.match(contentViolation("", "await prisma.salesEntry.deleteMany()"), /auth or Prisma/);
   });
 
   test("allows moving unchanged server lines", () => {

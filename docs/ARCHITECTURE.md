@@ -244,6 +244,7 @@ The complete Prisma schema is in `packages/db/prisma/schema.prisma`, and the ful
 | Business | `region` | Region code for holiday-aware predictions (default: AU-VIC) |
 | Business | `weeklyEmailEnabled` | Opt-in flag toggled via `PATCH /api/business`; drives the recipient list of `POST /api/email/weekly-summary` |
 | SalesEntry | `rawInput` | Original NL text for audit trail |
+| SalesEntry | `receiptKey` | Unused since receipt photo input was removed; always `null` for new entries. Dropped in a later migration |
 | DailyInsight | `generationMethod` | `"template"` or `"llm"` — tracks which method produced the insight |
 
 ---
@@ -313,7 +314,7 @@ Unscoped database access is allowed only in these files under `apps/api/src/`:
 **NestJS API** (`apps/api/src/rate-limit`, ADR-023 §9). `@nestjs/throttler` behind `RateLimitGuard`:
 - **One global guard.** `RequestGuard` (`src/guards/`) is the only `APP_GUARD`. It runs `SessionGuard` and then `RateLimitGuard`, so the order doesn't depend on module imports.
 - **Keyed by business** when signed in, by user before onboarding, and by client IP otherwise. Requests `SessionGuard` rejects are counted too, by client IP; over the limit they get `429` instead of `401`.
-- **Per-route limits sized to cost**: `standard` (120 per minute) on every route, and `@RateLimit("costly")` (30 per hour) on routes that call Claude or OCR. Each route keeps its own count. Health routes use `@SkipThrottle()`.
+- **Per-route limits sized to cost**: `standard` (120 per minute) on every route, and `@RateLimit("costly")` (30 per hour) on routes that call Claude. Each route keeps its own count. Health routes use `@SkipThrottle()`.
 - **Sliding window** (`blockDuration: 0`): a request over the limit is refused until the oldest counted request expires, and refused requests aren't counted.
 - **Client IP**: requests through the App's `/api/*` proxy (#35) reach the ALB from the App's servers, so the proxy sends the browser's IP in `X-Freshcast-Client-IP` with `PROXY_SECRET` in `X-Freshcast-Proxy-Secret`. The API uses that IP only when the secret matches. Otherwise `trust proxy` is set to one hop, so the IP comes from the entry the ALB appends to `X-Forwarded-For`.
 - **Responses** carry `X-RateLimit-Limit`/`-Remaining`/`-Reset`. Over the limit: `429 RATE_LIMITED` Problem Details with `Retry-After` in seconds.

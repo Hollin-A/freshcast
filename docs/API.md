@@ -695,6 +695,7 @@ Populates the account with 14 days of realistic sample sales data. Only availabl
 | `date` | date | Local business date (`@db.Date`, no time component) |
 | `inputMethod` | enum | `NATURAL_LANGUAGE \| MANUAL` |
 | `rawInput` | string? | Original NL text — kept for audit |
+| `receiptKey` | null | Unused since receipt photo input was removed; to be dropped |
 | `businessId` | string | FK → Business |
 | `createdAt` | datetime | |
 | `updatedAt` | datetime | |
