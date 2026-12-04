@@ -14,7 +14,8 @@ export const API_SWITCHBOARD = [
   // #35: liveness and readiness (ADR-023 §7). Switched and deleted in one
   // change because the App never called it, so rollback reverts PR #189.
   { source: "/api/health/:path*", destination: "/health/:path*" },
-  // #36: GET and POST /products, PATCH /products/:id.
+  // #36: GET and POST /products, PATCH /products/:id. The Legacy route is
+  // deleted, so rollback reverts that deletion with this entry.
   { source: "/api/products/:path*", destination: "/products/:path*" },
 ] as const;
 
