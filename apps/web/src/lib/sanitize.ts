@@ -1,10 +1,2 @@
-/**
- * Strip HTML tags and script content from user input.
- * Prevents XSS when storing and displaying user-provided text.
- */
-export function sanitizeText(input: string): string {
-  return input
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
-    .replace(/<[^>]*>/g, "")
-    .trim();
-}
+// Moved to @freshcast/shared so the API uses the same rules (#36).
+export { sanitizeText } from "@freshcast/shared";
