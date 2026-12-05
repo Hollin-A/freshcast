@@ -1,7 +1,7 @@
 # ADR-016: Editorial Rebrand — Warm Palette & Serif Typography
 
 ## Status
-Accepted
+Superseded by [ADR-024](024-brand-and-appearance.md).
 
 ## Date
 2026-04-19
