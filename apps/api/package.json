@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.89.0",
-    "@auth/core": "0.41.0",
+    "@auth/core": "0.41.3",
     "@aws-sdk/client-secrets-manager": "^3.1041.0",
     "@freshcast/db": "workspace:*",
     "@freshcast/shared": "workspace:*",
