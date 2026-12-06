@@ -17,9 +17,8 @@ export const API_SWITCHBOARD = [
   // #36: GET and POST /products, PATCH /products/:id. The Legacy route is
   // deleted, so rollback reverts that deletion with this entry.
   { source: "/api/products/:path*", destination: "/products/:path*" },
-  // #36: POST /me/business (onboarding). Every method goes, so the Legacy
-  // GET and PATCH, which the App never calls, stop answering here; rollback
-  // removes this entry while the Legacy route exists.
+  // #36: GET and POST /me/business. The Legacy route is deleted, so
+  // rollback reverts that deletion with this entry.
   { source: "/api/business", destination: "/me/business" },
 ] as const;
 

@@ -36,7 +36,6 @@ The client helper `apiFetch` (`apps/web/src/lib/api-client.ts`) unwraps `data` a
 - [Response format](#response-format)
 - [Authentication](#authentication)
 - [Account](#account)
-- [Business](#business)
 - [Sales](#sales)
 - [Analytics & Insights](#analytics--insights)
 - [AI Chat](#ai-chat)
@@ -178,94 +177,6 @@ Permanently deletes the authenticated user's account and all associated data (bu
 ```
 
 **Error codes:** `UNAUTHORIZED` (401), `INTERNAL_ERROR` (500)
-
----
-
-## Business
-
-> Since the #36 switch, the App's `/api/business` path goes to the API's `/me/business` through the [migration switchboard](ARCHITECTURE.md#migration-switchboard), for every method; its contract is in the API's OpenAPI document (`/docs`). The onboarding and settings pages read `GET /me/business` from the server. The Legacy route below stays only for rollback until the delete step removes it; its `GET` and `PATCH` had no App caller.
-
-### `POST /api/business`
-
-Creates a business profile for the authenticated user. Each user can only have one business.
-
-**Auth required:** Yes
-
-**Request body:**
-```json
-{
-  "name": "string (1–100 chars)",
-  "type": "RETAIL_VENDOR | BUTCHER | PRODUCE_SELLER | MARKET_STALL | GROCERY | CAFE | TAKEAWAY | OTHER",
-  "locale": "string (2–10 chars, default: 'en')",
-  "timezone": "IANA timezone string (default: 'UTC')",
-  "products": [
-    {
-      "name": "string (1–100 chars)",
-      "defaultUnit": "string (max 20 chars, optional)"
-    }
-  ]
-}
-```
-
-**Constraints:**
-- At least 1 product, maximum 10 products
-- `timezone` must be a valid IANA timezone string
-- Only one business per user
-
-**Response `201`:** Created Business object with nested products
-
-**Error codes:** `UNAUTHORIZED` (401), `CONFLICT` (409 — business already exists), `VALIDATION_ERROR` (400), `INTERNAL_ERROR` (500)
-
----
-
-### `GET /api/business`
-
-Returns the authenticated user's business profile.
-
-**Auth required:** Yes
-
-**Response `200`:**
-```json
-{
-  "id": "string",
-  "name": "string",
-  "type": "string",
-  "locale": "string",
-  "onboarded": true,
-  "createdAt": "ISO timestamp"
-}
-```
-
-Note: `timezone`, `region`, and `weeklyEmailEnabled` are persisted on the model but currently not returned by `GET /api/business` (they are read directly from the session-scoped business in the routes that need them). If these become part of the public API contract, this section should be updated alongside the route.
-
-**Error codes:** `UNAUTHORIZED` (401), `NOT_FOUND` (404), `INTERNAL_ERROR` (500)
-
----
-
-### `PATCH /api/business`
-
-Updates mutable fields on the authenticated user's business. Currently only `weeklyEmailEnabled` is exposed; future toggles (e.g. region, timezone) will be added here.
-
-**Auth required:** Yes
-
-**Request body:**
-```json
-{
-  "weeklyEmailEnabled": true
-}
-```
-
-All fields are optional; the body is treated as a partial update.
-
-**Response `200`:**
-```json
-{
-  "id": "string",
-  "weeklyEmailEnabled": true
-}
-```
-
-**Error codes:** `UNAUTHORIZED` (401), `NOT_FOUND` (404 — no business for this user), `VALIDATION_ERROR` (400), `INTERNAL_ERROR` (500)
 
 ---
 
@@ -606,7 +517,7 @@ Populates the account with 14 days of realistic sample sales data. Only availabl
 | `locale` | string | e.g. `"en"`, default `"en"` |
 | `timezone` | string | IANA timezone, default `"UTC"`, validated server-side via `Intl.DateTimeFormat` |
 | `region` | string | Default `"AU-VIC"`. Drives holiday-aware predictions (`apps/web/src/data/holidays.ts`). |
-| `weeklyEmailEnabled` | boolean | Default `false`. Toggled via `PATCH /api/business`. Drives `POST /api/email/weekly-summary` recipient list. |
+| `weeklyEmailEnabled` | boolean | Default `false`. No endpoint sets it since the Legacy `PATCH /api/business` was removed (#36). Drives `POST /api/email/weekly-summary` recipient list. |
 | `onboarded` | boolean | Default `false`; set to `true` when onboarding completes |
 | `userId` | string | Unique FK → User (one business per user) |
 | `createdAt` | datetime | |
