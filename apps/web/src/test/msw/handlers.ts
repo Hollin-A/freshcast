@@ -60,7 +60,8 @@ export function createHandlers(scenario: Scenario = onboarded) {
     ),
 
     // Account and business
-    http.delete("/api/account", () => ok({ message: "Account deleted successfully" })),
+    // Account delete: served by the API's DELETE /me (#36).
+    http.delete("/api/account", () => new HttpResponse(null, { status: 204 })),
     // Onboarding: served by the API's POST /me/business (#36).
     http.post("/api/business", async ({ request }) => {
       const body = await parseBody(request, createBusinessBodySchema);
