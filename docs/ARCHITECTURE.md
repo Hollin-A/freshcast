@@ -242,7 +242,7 @@ The complete Prisma schema is in `packages/db/prisma/schema.prisma`, and the ful
 | User | `image` | Reserved for future avatar support (currently unused) |
 | Business | `timezone` | IANA timezone for date calculations (auto-detected from browser) |
 | Business | `region` | Region code for holiday-aware predictions (default: AU-VIC) |
-| Business | `weeklyEmailEnabled` | Opt-in flag toggled via `PATCH /api/business`; drives the recipient list of `POST /api/email/weekly-summary` |
+| Business | `weeklyEmailEnabled` | Opt-in flag, set only in the database since the Legacy `PATCH /api/business` was removed (#36); drives the recipient list of `POST /api/email/weekly-summary` |
 | SalesEntry | `rawInput` | Original NL text for audit trail |
 | DailyInsight | `generationMethod` | `"template"` or `"llm"` — tracks which method produced the insight |
 
@@ -345,7 +345,7 @@ During the migration (ADR-020 D2, ADR-023 §3), the browser keeps calling same-o
 |---|---|---|
 | `/api/health/:path*` | `/health/:path*` (`live`, `ready`) | #35 |
 | `/api/products/:path*` | `/products`, `/products/:id` | #36 |
-| `/api/business` | `/me/business` (every method) | #36 |
+| `/api/business` | `/me/business` | #36 |
 
 - **Switch:** a slice adds its entry in the same App deploy that moves its callers. `beforeFiles` rewrites run before the filesystem, so the entry wins over a Legacy route that still exists.
 - **Rollback:** revert the entry while the Legacy route still exists. #35 switched and deleted health in one change, because the App never called it, so its rollback is reverting that whole pull request (#189).
