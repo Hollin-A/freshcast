@@ -32,6 +32,7 @@ export const PROBLEM_CODES = {
   NOT_FOUND: "The route or resource doesn't exist.",
   CONFLICT: "The request conflicts with the resource's current state.",
   BAD_REQUEST: "The request can't be processed.",
+  DEMO_ACCOUNT_PROTECTED: "The Demo account can't be deleted.",
   RATE_LIMITED: "Too many requests. Retry later.",
   SERVICE_UNAVAILABLE: "A dependency, such as the database, is unavailable.",
   INTERNAL_ERROR: "An unexpected error. Details are logged, never returned.",
