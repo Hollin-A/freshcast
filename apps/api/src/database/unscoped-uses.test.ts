@@ -10,6 +10,7 @@ const SRC = join(import.meta.dirname, "..");
 
 /** Files that inject the unscoped PrismaService. */
 const PRISMA_SERVICE_USERS = [
+  "account/account.service.ts", // deletes the Vendor's account, auth tables included
   "auth/session.guard.ts", // auth bridge: the Business isn't known yet
   "business/onboarding.service.ts", // creates the Business, so there is none to scope to
   "database/database.module.ts", // provides it, and builds the scoped client on it

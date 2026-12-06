@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { ClsModule } from "nestjs-cls";
+import { AccountModule } from "./account/account.module.js";
 import { BusinessModule } from "./business/business.module.js";
 import { HTTP_PIPELINE } from "./common/http-pipeline.js";
 import { validateEnv } from "./config/env.schema.js";
@@ -25,6 +26,7 @@ import { SecretsModule } from "./secrets/secrets.module.js";
     // Session authentication, then rate limiting, on every route.
     GuardsModule,
     HealthModule,
+    AccountModule,
     BusinessModule,
     ProductsModule,
   ],
