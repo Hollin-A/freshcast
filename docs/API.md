@@ -35,7 +35,6 @@ The client helper `apiFetch` (`apps/web/src/lib/api-client.ts`) unwraps `data` a
 
 - [Response format](#response-format)
 - [Authentication](#authentication)
-- [Account](#account)
 - [Sales](#sales)
 - [Analytics & Insights](#analytics--insights)
 - [AI Chat](#ai-chat)
@@ -160,25 +159,6 @@ NextAuth.js catch-all handler. Manages sign-in, sign-out, and session callbacks.
 - **Strategy:** JWT
 - **Provider:** Credentials (email + bcrypt password)
 - **Session shape:** `{ user: { id, email, name } }`
-
----
-
-## Account
-
-> Since the #36 switch, the App's `/api/account` path goes to the API's `DELETE /me` through the [migration switchboard](ARCHITECTURE.md#migration-switchboard); its contract is in the API's OpenAPI document (`/docs`). It answers 204 with no body, and the Demo account gets `422 DEMO_ACCOUNT_PROTECTED`. The Legacy route below stays only for rollback until the delete step removes it.
-
-### `DELETE /api/account`
-
-Permanently deletes the authenticated user's account and all associated data (businesses, products, sales, insights, forecasts, sessions).
-
-**Auth required:** Yes
-
-**Response `200`:**
-```json
-{ "message": "Account deleted successfully" }
-```
-
-**Error codes:** `UNAUTHORIZED` (401), `INTERNAL_ERROR` (500)
 
 ---
 
