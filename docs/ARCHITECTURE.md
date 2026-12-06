@@ -139,8 +139,6 @@ src/
 │   │   │   ├── reset-password/route.ts
 │   │   │   ├── send-verification/route.ts
 │   │   │   └── verify-email/route.ts
-│   │   ├── account/route.ts        # DELETE account
-│   │   ├── business/route.ts       # POST (onboarding) + GET + PATCH (toggles)
 │   │   ├── sales/
 │   │   │   ├── route.ts            # POST (create) + GET (list)
 │   │   │   ├── [id]/route.ts       # GET + DELETE

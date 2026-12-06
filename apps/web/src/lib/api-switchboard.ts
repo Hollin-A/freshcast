@@ -20,8 +20,8 @@ export const API_SWITCHBOARD = [
   // #36: GET and POST /me/business. The Legacy route is deleted, so
   // rollback reverts that deletion with this entry.
   { source: "/api/business", destination: "/me/business" },
-  // #36: DELETE /me. Rollback removes this entry while the Legacy route
-  // still exists.
+  // #36: DELETE /me. The Legacy route is deleted, so rollback reverts
+  // that deletion with this entry.
   { source: "/api/account", destination: "/me" },
 ] as const;
 
