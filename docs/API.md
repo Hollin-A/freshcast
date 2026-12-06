@@ -165,6 +165,8 @@ NextAuth.js catch-all handler. Manages sign-in, sign-out, and session callbacks.
 
 ## Account
 
+> Since the #36 switch, the App's `/api/account` path goes to the API's `DELETE /me` through the [migration switchboard](ARCHITECTURE.md#migration-switchboard); its contract is in the API's OpenAPI document (`/docs`). It answers 204 with no body, and the Demo account gets `422 DEMO_ACCOUNT_PROTECTED`. The Legacy route below stays only for rollback until the delete step removes it.
+
 ### `DELETE /api/account`
 
 Permanently deletes the authenticated user's account and all associated data (businesses, products, sales, insights, forecasts, sessions).

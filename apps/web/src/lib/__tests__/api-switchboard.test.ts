@@ -43,4 +43,11 @@ describe("apiRewrites", () => {
       destination: "https://api.freshcast.site/me/business",
     });
   });
+
+  it("sends /api/account to the API's /me", () => {
+    expect(apiRewrites("https://api.freshcast.site")).toContainEqual({
+      source: "/api/account",
+      destination: "https://api.freshcast.site/me",
+    });
+  });
 });

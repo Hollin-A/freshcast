@@ -5,6 +5,7 @@ import { signOut } from "next-auth/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { ApiRequestError, apiRequest } from "@/lib/api-client";
 
 function SettingsRow({
   icon,
@@ -70,15 +71,12 @@ export function SettingsClient({
 
     setIsDeleting(true);
     try {
-      const res = await fetch("/api/account", { method: "DELETE" });
-      if (!res.ok) {
-        toast.error("Failed to delete account");
-        return;
-      }
+      // The API's DELETE /me (#36): 204, or 422 DEMO_ACCOUNT_PROTECTED.
+      await apiRequest<void>("/api/account", { method: "DELETE" }, { fallbackMessage: "Failed to delete account" });
       toast.success("Account deleted");
       signOut({ callbackUrl: "/login" });
-    } catch {
-      toast.error("Something went wrong");
+    } catch (err) {
+      toast.error(err instanceof ApiRequestError ? err.message : "Something went wrong");
     } finally {
       setIsDeleting(false);
     }
