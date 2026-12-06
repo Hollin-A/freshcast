@@ -10,7 +10,7 @@ Accepted. Supersedes [ADR-016](016-editorial-rebrand.md).
 
 ADR-016 gave the App a warm editorial look with serif headings, in light only. It copied its colours into the ADR, and they went stale as the tokens changed.
 
-A designer has since delivered a design system in Figma ([FRESHCAST](https://www.figma.com/design/NLd7lL8wwtFGGDOL9xN6Ga/FRESHCAST), Design System page). It has a green Brand colour, Noto Sans, raw colour scales, and semantic roles (`Text`, `Surface`, `Border`, `Icon`, `Button`, `NavBar`) with Light and Dark modes. The App's screens exist in both modes in Figma. The auth screens exist in light only, and there are no desktop layouts yet.
+A designer has since delivered a design system in Figma. It has a green Brand colour, Noto Sans, raw colour scales, and semantic roles (`Text`, `Surface`, `Border`, `Icon`, `Button`, `NavBar`) with Light and Dark modes. The App's screens exist in both modes in Figma. The auth screens exist in light only, and there are no desktop layouts yet.
 
 PR #129 moved every component onto semantic tokens, so switching the Brand mostly changes values. The decisions below were made on the wayfinder map "new Brand — from the Figma design system to ADR-024" (#158). Each one links the ticket that holds its detail.
 
