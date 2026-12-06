@@ -183,6 +183,8 @@ Permanently deletes the authenticated user's account and all associated data (bu
 
 ## Business
 
+> Since the #36 switch, the App's `/api/business` path goes to the API's `/me/business` through the [migration switchboard](ARCHITECTURE.md#migration-switchboard), for every method; its contract is in the API's OpenAPI document (`/docs`). The onboarding and settings pages read `GET /me/business` from the server. The Legacy route below stays only for rollback until the delete step removes it; its `GET` and `PATCH` had no App caller.
+
 ### `POST /api/business`
 
 Creates a business profile for the authenticated user. Each user can only have one business.

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getMyBusiness } from "@/lib/server-api";
 import { SettingsClient } from "./settings-client";
 
 export default async function SettingsPage() {
@@ -8,16 +9,14 @@ export default async function SettingsPage() {
   if (!session?.user) redirect("/login");
 
   const [business, user] = await Promise.all([
-    prisma.business.findUnique({
-      where: { userId: session.user.id },
-      select: { name: true, type: true, timezone: true, region: true, onboarded: true },
-    }),
+    getMyBusiness(),
+    // Not part of the API's contract until #46.
     prisma.user.findUnique({
       where: { id: session.user.id },
       select: { emailVerified: true },
     }),
   ]);
-  if (!business?.onboarded) redirect("/onboarding");
+  if (!business) redirect("/onboarding");
 
   return (
     <div className="mx-auto max-w-md pb-28">

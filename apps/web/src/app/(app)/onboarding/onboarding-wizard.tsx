@@ -13,7 +13,9 @@ import {
   BUSINESS_TYPES,
   businessDetailsFormSchema,
   type BusinessDetailsFormValues,
+  type BusinessResponse,
 } from "@freshcast/shared";
+import { ApiRequestError, apiRequest } from "@/lib/api-client";
 
 const TOTAL_STEPS = 3;
 
@@ -119,6 +121,13 @@ function BusinessTypeTile({
 
 type ProductEntry = { name: string; defaultUnit: string };
 
+/** A validation error's first field message (such as duplicate Product names), else the detail. */
+function onboardingErrorMessage(err: unknown): string {
+  if (!(err instanceof ApiRequestError)) return "Something went wrong";
+  const errors = err.details?.errors as Record<string, string[]> | undefined;
+  return (errors && Object.values(errors)[0]?.[0]) || err.message;
+}
+
 export function OnboardingWizard() {
   const router = useRouter();
   const [step, setStep] = useState(1);
@@ -170,30 +179,26 @@ export function OnboardingWizard() {
     const validProducts = products.filter((p) => p.name.trim() !== "");
     setIsSubmitting(true);
     try {
-      const res = await fetch("/api/business", {
+      // Sent to the API's POST /me/business through the switchboard (#36).
+      const body = {
+        ...businessInfo,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        products: validProducts.map((p) => ({
+          name: p.name.trim(),
+          defaultUnit: p.defaultUnit.trim() || undefined,
+        })),
+      };
+      await apiRequest<BusinessResponse>("/api/business", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...businessInfo,
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          products: validProducts.map((p) => ({
-            name: p.name.trim(),
-            defaultUnit: p.defaultUnit.trim() || undefined,
-          })),
-        }),
+        body: JSON.stringify(body),
       });
-
-      if (!res.ok) {
-        const body = await res.json();
-        toast.error(body.error?.message || "Something went wrong");
-        return;
-      }
 
       toast.success("You're all set!");
       router.push("/dashboard");
       router.refresh();
-    } catch {
-      toast.error("Something went wrong");
+    } catch (err) {
+      toast.error(onboardingErrorMessage(err));
     } finally {
       setIsSubmitting(false);
     }

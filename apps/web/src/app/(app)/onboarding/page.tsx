@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { getMyBusiness } from "@/lib/server-api";
 import { OnboardingWizard } from "./onboarding-wizard";
 
 export default async function OnboardingPage() {
@@ -10,12 +10,8 @@ export default async function OnboardingPage() {
     redirect("/login");
   }
 
-  const business = await prisma.business.findUnique({
-    where: { userId: session.user.id },
-    select: { onboarded: true },
-  });
-
-  if (business?.onboarded) {
+  // Every Business is created onboarded, so having one means onboarding is done.
+  if (await getMyBusiness()) {
     redirect("/dashboard");
   }
 

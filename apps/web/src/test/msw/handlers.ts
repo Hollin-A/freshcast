@@ -2,12 +2,13 @@ import { http, HttpResponse } from "msw";
 import type * as z from "zod";
 import {
   chatSchema,
-  createBusinessSchema,
+  createBusinessBodySchema,
   createSalesSchema,
   parseSalesSchema,
   productInputSchema,
   productSchema,
   updateProductBodySchema,
+  type BusinessResponse,
   type ParsedItem,
 } from "@freshcast/shared";
 import type { ProductRecord } from "@/hooks/use-products";
@@ -60,21 +61,13 @@ export function createHandlers(scenario: Scenario = onboarded) {
 
     // Account and business
     http.delete("/api/account", () => ok({ message: "Account deleted successfully" })),
+    // Onboarding: served by the API's POST /me/business (#36).
     http.post("/api/business", async ({ request }) => {
-      const body = await parseBody(request, createBusinessSchema);
-      if (!body.success) return invalid(body.error);
-      const { products: newProducts, ...details } = body.data;
-      return ok(
-        {
-          id: business.id,
-          ...details,
-          onboarded: true,
-          products: newProducts.map((p, i) => ({
-            id: `prod_new_${i}`,
-            name: p.name,
-            defaultUnit: p.defaultUnit ?? null,
-          })),
-        },
+      const body = await parseBody(request, createBusinessBodySchema);
+      if (!body.success) return invalidBody(body.error);
+      const { name, type, locale, timezone } = body.data;
+      return HttpResponse.json(
+        { id: business.id, name, type, locale, timezone, region: "AU-VIC" } satisfies BusinessResponse,
         { status: 201 },
       );
     }),
