@@ -21,7 +21,7 @@ This directory contains the architectural decisions made for Freshcast.
 | [013](013-timezone-aware-dates.md) | Timezone-Aware Date Handling | Accepted |
 | [014](014-multiple-daily-entries.md) | Multiple Sales Entries Per Day | Accepted |
 | [015](015-holiday-aware-predictions.md) | Holiday-Aware Demand Predictions | Accepted |
-| [016](016-editorial-rebrand.md) | Editorial Rebrand — Warm Palette & Serif Typography | Accepted |
+| [016](016-editorial-rebrand.md) | Editorial Rebrand — Warm Palette & Serif Typography | Superseded by ADR-024 |
 | [017](017-next-config-no-env.md) | No Runtime Env in `next.config` (Amplify SSR via `.env.production`) | Accepted |
 | [018](018-secrets-manager.md) | Secrets in AWS Secrets Manager (Hybrid Resolver) | Accepted |
 | [019](019-receipt-ocr-hardening.md) | Receipt OCR Hardening — LLM-Only Fallback & AnalyzeExpense Migration | Superseded (feature removed) |
@@ -29,6 +29,7 @@ This directory contains the architectural decisions made for Freshcast.
 | [021](021-api-hosting-and-infrastructure-as-code.md) | API Hosting on ECS Fargate, Infrastructure as Code with AWS CDK | Accepted |
 | [022](022-app-and-landing-site-domains.md) | App on `app.freshcast.site`, Landing Site at the Root Domain | Accepted |
 | [023](023-api-contract-owned-by-nestjs.md) | API Contract Owned by the NestJS API | Accepted |
+| [024](024-brand-and-appearance.md) | The Brand from the Figma Design System, with Light and Dark Appearance | Accepted |
 | [025](025-business-scoping-through-a-scoped-prisma-client.md) | Business Scoping Through a Scoped Prisma Client | Accepted |
 
 ## Format
