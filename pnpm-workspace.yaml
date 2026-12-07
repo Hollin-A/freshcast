@@ -18,3 +18,8 @@ allowBuilds:
 # Flat, npm-style node_modules. Amplify Hosting's SSR runtime cannot load pnpm's
 # default symlinked layout (route handlers fail to load with HTTP 500).
 nodeLinker: hoisted
+
+# Security floors for transitive dependencies whose parents pin a vulnerable
+# range. Drop an entry once the parent ships a fixed version.
+overrides:
+  effect@<3.22.1: ^3.22.1
