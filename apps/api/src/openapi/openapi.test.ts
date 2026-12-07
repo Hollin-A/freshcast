@@ -8,6 +8,8 @@ import { PROBLEM_CODES } from "@freshcast/shared";
 import { HTTP_PIPELINE } from "../common/http-pipeline.js";
 import { PrismaService } from "../database/prisma.service.js";
 import { HealthController } from "../health/health.controller.js";
+import { SalesController } from "../sales/sales.controller.js";
+import { SalesService } from "../sales/sales.service.js";
 import { setupOpenApi } from "./openapi.js";
 
 // The served OpenAPI document, built from the real controllers' DTOs and
@@ -18,13 +20,17 @@ type Spec = {
   security?: Record<string, string[]>[];
   paths: Record<
     string,
-    Record<string, { responses: Record<string, Response>; security?: Record<string, string[]>[] }>
+    Record<
+      string,
+      { responses: Record<string, Response>; parameters?: Parameter[]; security?: Record<string, string[]>[] }
+    >
   >;
   components: {
     securitySchemes?: Record<string, { type: string; in?: string; name?: string }>;
     schemas: Record<string, { properties?: Record<string, { description?: string }> }>;
   };
 };
+type Parameter = { name: string; in: string; required?: boolean; schema: Record<string, unknown> };
 type Response = { content?: Record<string, { schema: { $ref?: string } }> };
 
 const ref = (response: Response, mediaType: string) => response.content?.[mediaType]?.schema.$ref;
@@ -36,10 +42,11 @@ describe("OpenAPI docs", () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [TerminusModule.forRoot({ logger: false })],
-      controllers: [HealthController],
+      controllers: [HealthController, SalesController],
       providers: [
         ...HTTP_PIPELINE,
         { provide: PrismaService, useValue: {} },
+        { provide: SalesService, useValue: {} },
         { provide: ConfigService, useValue: { get: () => undefined } },
       ],
     }).compile();
@@ -70,6 +77,20 @@ describe("OpenAPI docs", () => {
       "#/components/schemas/HealthUnavailableDto"
     );
     expect(spec.components.schemas.HealthLiveDto_Output.properties).toHaveProperty("uptimeSeconds");
+  });
+
+  it("documents the Sales list's page and its query parameters", () => {
+    const list = spec.paths["/sales"].get;
+    expect(ref(list.responses["200"], "application/json")).toBe("#/components/schemas/SalesEntryPageDto_Output");
+    const params = Object.fromEntries((list.parameters ?? []).map((p) => [p.name, p]));
+    expect(Object.keys(params).sort()).toEqual(["from", "limit", "offset", "to"]);
+    expect(params.limit).toMatchObject({ in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } });
+    expect(params.from).toMatchObject({ in: "query", schema: { type: "string", format: "date" } });
+  });
+
+  it("documents the Sales CSV export as text/csv", () => {
+    expect(spec.paths["/sales/export"].get.responses["200"].content).toHaveProperty("text/csv");
+    expect(spec.paths["/sales/{id}"].delete.responses).toHaveProperty("204");
   });
 
   it("documents a Problem Details 500 on every route", () => {

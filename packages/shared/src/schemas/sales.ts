@@ -1,4 +1,7 @@
 import * as z from "zod";
+import { pageSchema } from "./problem.js";
+
+const INPUT_METHODS = ["NATURAL_LANGUAGE", "MANUAL"] as const;
 
 const salesItemInputSchema = z.object({
   productId: z.string().min(1),
@@ -8,10 +11,11 @@ const salesItemInputSchema = z.object({
 
 const salesItemsSchema = z.array(salesItemInputSchema).min(1).max(50);
 
-// POST /api/sales
+// POST /sales in the API, and the Legacy POST /api/sales. A `date` after
+// the Business's today is refused: 422 DATE_IN_FUTURE in the API.
 export const createSalesSchema = z.object({
   date: z.iso.date(),
-  inputMethod: z.enum(["NATURAL_LANGUAGE", "MANUAL"]),
+  inputMethod: z.enum(INPUT_METHODS),
   rawInput: z.string().max(1000).optional().nullable(),
   items: salesItemsSchema,
 });
@@ -33,3 +37,42 @@ export type ParsedItem = {
   status?: "ok" | "ambiguous";
   clarification?: string;
 };
+
+// The API's contract (ADR-023)
+
+// GET /sales and GET /sales/export: a window of Business dates, both ends
+// included. The Legacy defaults stay: the 30 days before today, to today.
+export const salesWindowQuerySchema = z.object({
+  from: z.iso.date().optional().describe("First Business date. Defaults to 30 days before today."),
+  to: z.iso.date().optional().describe("Last Business date. Defaults to today."),
+});
+
+// GET /sales: newest first, 20 to a page by default.
+export const listSalesQuerySchema = salesWindowQuerySchema.extend({
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+
+export const salesItemSchema = z.object({
+  id: z.string(),
+  quantity: z.number(),
+  unit: z.string().optional().describe("Omitted when the Sales item has none."),
+  product: z.object({ id: z.string(), name: z.string() }),
+});
+
+// A Sales entry as GET and POST /sales return it.
+export const salesEntrySchema = z.object({
+  id: z.string(),
+  date: z.iso.date().describe("The Business date of the sales."),
+  inputMethod: z.enum(INPUT_METHODS),
+  rawInput: z.string().optional().describe("The Vendor's text, for Natural language entries."),
+  createdAt: z.iso.datetime().describe("When the Sales entry was saved, in UTC."),
+  items: z.array(salesItemSchema),
+});
+
+export const salesEntryPageSchema = pageSchema(salesEntrySchema);
+
+export type CreateSalesBody = z.infer<typeof createSalesSchema>;
+export type SalesWindowQuery = z.infer<typeof salesWindowQuerySchema>;
+export type ListSalesQuery = z.infer<typeof listSalesQuerySchema>;
+export type SalesEntryResponse = z.infer<typeof salesEntrySchema>;
