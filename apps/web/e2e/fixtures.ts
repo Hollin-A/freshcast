@@ -64,14 +64,14 @@ export const test = base.extend<Fixtures>({
 
 /**
  * Full-page screenshot in the project's Appearance. The App has no
- * Appearance setting yet (#99), so dark is applied with the same `dark`
- * class Storybook uses; the projects also emulate prefers-color-scheme, which
- * the "system" setting will follow.
+ * Appearance setting yet (#99), so the Appearance is applied with the same
+ * `data-appearance` attribute Storybook uses; the projects also emulate
+ * prefers-color-scheme, which the "system" setting will follow.
  */
 export async function expectScreenshot(page: Page, appearance: Appearance, name: string) {
-  await page.evaluate((dark) => {
-    document.documentElement.classList.toggle("dark", dark);
-  }, appearance === "dark");
+  await page.evaluate((value) => {
+    document.documentElement.dataset.appearance = value;
+  }, appearance);
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
 }

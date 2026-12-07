@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { definePreview } from "@storybook/nextjs-vite";
 import addonA11y from "@storybook/addon-a11y";
-import addonThemes, { withThemeByClassName } from "@storybook/addon-themes";
+import addonThemes, { withThemeByDataAttribute } from "@storybook/addon-themes";
 import addonMsw from "msw-storybook-addon";
 import { SessionProvider } from "next-auth/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -52,9 +52,12 @@ export default definePreview({
   },
 
   decorators: [
-    withThemeByClassName({
-      themes: { light: "", dark: "dark" },
+    // Sets <html data-appearance="light|dark">, the attribute the App sets
+    // for the Appearance (ADR-024).
+    withThemeByDataAttribute({
+      themes: { light: "light", dark: "dark" },
       defaultTheme: "light",
+      attributeName: "data-appearance",
     }),
     (Story) => (
       <StoryProviders>
