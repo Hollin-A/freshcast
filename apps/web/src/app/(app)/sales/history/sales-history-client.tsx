@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SectionLabel } from "@/components/ui/section-label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSalesList, useDeleteSales } from "@/hooks/use-sales";
 
@@ -48,7 +49,7 @@ export function SalesHistoryClient() {
   return (
     <>
       <div className="px-5 pt-14 pb-2">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Sales log</p>
+        <SectionLabel>Sales log</SectionLabel>
         <h1 className="mt-1 font-serif text-[32px] font-medium tracking-tight text-foreground">Your history</h1>
       </div>
 

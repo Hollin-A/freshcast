@@ -5,6 +5,7 @@ import { signOut } from "next-auth/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { SectionLabel } from "@/components/ui/section-label";
 import { ApiRequestError, apiRequest } from "@/lib/api-client";
 
 function SettingsRow({
@@ -88,7 +89,7 @@ export function SettingsClient({
   return (
     <>
       <div className="px-5 pt-14 pb-2">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Settings</p>
+        <SectionLabel>Settings</SectionLabel>
         <h1 className="mt-1 font-serif text-[32px] font-medium tracking-tight text-foreground">{businessName}</h1>
       </div>
 
@@ -132,7 +133,7 @@ export function SettingsClient({
       )}
 
       {/* Business settings */}
-      <p className="mx-5 mb-2.5 mt-4 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Business</p>
+      <SectionLabel className="mx-5 mb-2.5 mt-4">Business</SectionLabel>
       <div className="mx-4 overflow-hidden rounded-2xl border border-border bg-card">
         <SettingsRow icon="🏪" tone="bg-chart-1" label="Business name" detail={businessName} />
         <SettingsRow icon="🗓" tone="bg-chart-2" label="Timezone" detail={timezoneCity} />
@@ -143,7 +144,7 @@ export function SettingsClient({
       {/* Weekly summary email: paused until it's rebuilt in Stage 4f (#42). */}
 
       {/* Data */}
-      <p className="mx-5 mb-2.5 mt-6 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Data</p>
+      <SectionLabel className="mx-5 mb-2.5 mt-6">Data</SectionLabel>
       <div className="mx-4 overflow-hidden rounded-2xl border border-border bg-card">
         <SettingsRow
           icon="⬇"

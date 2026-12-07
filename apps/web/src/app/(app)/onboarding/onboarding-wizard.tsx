@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { SectionLabel } from "@/components/ui/section-label";
 import {
   BUSINESS_TYPES,
   businessDetailsFormSchema,
@@ -322,9 +323,7 @@ export function OnboardingWizard() {
       disabled={isSubmitting}
     >
       <div className="rounded-2xl border border-border bg-card p-5">
-        <p className="mb-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-          What happens next
-        </p>
+        <SectionLabel className="mb-3">What happens next</SectionLabel>
         {[
           ["1", "Log each day after closing", "Takes under 30 seconds. Just type it in your own words."],
           ["2", "Watch the pattern form", "Forecasts start appearing after 5–7 days of logs."],

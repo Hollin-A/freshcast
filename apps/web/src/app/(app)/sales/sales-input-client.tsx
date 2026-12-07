@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { SectionLabel } from "@/components/ui/section-label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useProducts, useAddProduct } from "@/hooks/use-products";
 import { useParseSales, useSaveSales } from "@/hooks/use-sales";
@@ -215,7 +216,7 @@ export function SalesInputClient({ businessType }: { businessType?: string }) {
           <span className="text-[15px] text-muted-foreground">{dateLabel}</span>
         </div>
         <div className="px-5 pt-2 pb-4">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Confirm your log</p>
+          <SectionLabel>Confirm your log</SectionLabel>
           <h1 className="mt-1 font-serif text-[26px] font-medium tracking-tight text-foreground">Looks good?</h1>
         </div>
 
@@ -227,10 +228,12 @@ export function SalesInputClient({ businessType }: { businessType?: string }) {
           </div>
         )}
 
-        <div className="mx-4 mb-2 flex items-center justify-between">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Parsed items</p>
-          <span className="text-[13px] font-semibold text-primary">{parsedItems.length} items</span>
-        </div>
+        <SectionLabel
+          className="mx-4 mb-2 items-center"
+          trailing={<span className="text-[13px] font-semibold text-primary">{parsedItems.length} items</span>}
+        >
+          Parsed items
+        </SectionLabel>
 
         <div className="mx-4 flex flex-col gap-2">
           {parsedItems.map((item, index) => (
@@ -305,7 +308,7 @@ export function SalesInputClient({ businessType }: { businessType?: string }) {
         </div>
 
         <div className="mx-4 mt-4 rounded-xl border border-success/20 bg-success/8 p-4">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-success-foreground">Once saved</p>
+          <SectionLabel tone="success">Once saved</SectionLabel>
           <p className="mt-1 font-serif text-base font-medium tracking-tight text-foreground">
             Tomorrow&apos;s forecast will refresh with your latest data.
           </p>
@@ -335,9 +338,7 @@ export function SalesInputClient({ businessType }: { businessType?: string }) {
   return (
     <>
       <div className="px-5 pt-14 pb-2">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-          Log sales · {dateLabel}
-        </p>
+        <SectionLabel>Log sales · {dateLabel}</SectionLabel>
         <h1 className="mt-1 font-serif text-[26px] font-medium tracking-tight text-foreground">
           Tell me your day.
         </h1>
@@ -396,11 +397,7 @@ export function SalesInputClient({ businessType }: { businessType?: string }) {
 
         <TabsContent value="manual">
           <div className="mt-4">
-            <div className="mb-2 flex items-baseline justify-between">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                Your products · {manualItems.length}
-              </p>
-            </div>
+            <SectionLabel className="mb-2">Your products · {manualItems.length}</SectionLabel>
             <div className="flex flex-col gap-2">
               {manualItems.map((item, index) => (
                 <div
@@ -516,7 +513,7 @@ export function SalesInputClient({ businessType }: { businessType?: string }) {
             {manualItems.some((m) => parseFloat(m.quantity) > 0) && (
               <div className="mt-4 rounded-xl border border-border bg-card p-3.5 flex items-center gap-2.5">
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Running total</p>
+                  <SectionLabel>Running total</SectionLabel>
                   <p className="font-serif text-[22px] font-medium tracking-tight text-foreground">
                     {Math.round(manualItems.reduce((s, m) => s + (parseFloat(m.quantity) || 0), 0))} units · {manualItems.filter((m) => parseFloat(m.quantity) > 0).length} products
                   </p>
