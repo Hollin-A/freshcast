@@ -38,7 +38,7 @@ export function SalesHistoryClient() {
   const entries = data?.entries ?? [];
   const grouped = new Map<string, typeof entries>();
   for (const entry of entries) {
-    const dateKey = new Date(entry.date).toISOString().split("T")[0];
+    const dateKey = entry.date;
     if (!grouped.has(dateKey)) grouped.set(dateKey, []);
     grouped.get(dateKey)!.push(entry);
   }
