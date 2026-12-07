@@ -2,63 +2,67 @@
    is canonical for code: a Brand change edits values here only. Components
    use only these semantic tokens, never a palette value, so every token has
    a light value in :root and a dark value under [data-appearance="dark"].
-   Each app imports this file after Tailwind and keeps its own fonts. */
+   Each app imports this file after Tailwind and keeps its own fonts.
+
+   Token names are Figma's semantic role names, full path, lowercase and
+   hyphenated (Surface/page -> --surface-page). Tokens marked "collision"
+   still carry their old name: they share a Figma role with a token of a
+   different value, so they move to that role when #98 changes the values. */
 
 @custom-variant dark (&:is([data-appearance="dark"] *));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-heading: var(--font-serif);
   --font-sans: var(--font-sans);
   --font-serif: var(--font-serif);
   --font-mono: var(--font-mono);
 
-  /* Freshcast semantic colours, on top of the shadcn set below. */
+  /* Text */
+  --color-text-headings: var(--text-headings);
+  --color-text-body: var(--text-body);
+  --color-text-labels: var(--text-labels);
+  --color-text-action: var(--text-action);
+  --color-text-on-action: var(--text-on-action);
+  --color-text-error: var(--text-error);
+  --color-text-success: var(--text-success);
+  --color-text-warning: var(--text-warning);
+  --color-text-highlight: var(--text-highlight);
+
+  /* Surface */
+  --color-surface-page: var(--surface-page);
+  --color-surface-container-layer-1: var(--surface-container-layer-1);
+  --color-surface-container-layer-3: var(--surface-container-layer-3);
+  --color-surface-success: var(--surface-success);
+  --color-surface-warning: var(--surface-warning);
+  --color-surface-inverse: var(--surface-inverse);
+  --color-surface-inverse-raised: var(--surface-inverse-raised);
+
+  /* Border */
+  --color-border-primary: var(--border-primary);
+  --color-border-secondary: var(--border-secondary);
+  --color-border-focus: var(--border-focus);
+  --color-border-error: var(--border-error);
+  --color-border-success: var(--border-success);
+  --color-border-warning: var(--border-warning);
+
+  /* Button */
+  --color-button-surface-primary: var(--button-surface-primary);
+  --color-button-surface-primary-hover: var(--button-surface-primary-hover);
+  --color-button-surface-destructive: var(--button-surface-destructive);
+
+  /* Data */
+  --color-data-bar: var(--data-bar);
+  --color-data-highlight: var(--data-highlight);
+  --color-data-track: var(--data-track);
+
+  /* Collisions: old names until #98 */
   --color-soft-foreground: var(--soft-foreground);
-  --color-faint-foreground: var(--faint-foreground);
   --color-primary-strong: var(--primary-strong);
-  --color-highlight: var(--highlight);
-  --color-highlight-foreground: var(--highlight-foreground);
-  --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
-  --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
-  --color-inverse: var(--inverse);
-  --color-inverse-raised: var(--inverse-raised);
   --color-inverse-foreground: var(--inverse-foreground);
   --color-inverse-success: var(--inverse-success);
 
-  /* shadcn mappings */
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -69,103 +73,99 @@
 }
 
 :root {
-  /* Warm editorial palette */
-  --background: #F5EFE3;
-  --foreground: #1E1A14;
-  --card: #FAF6EC;
-  --card-foreground: #1E1A14;
-  --popover: #FAF6EC;
-  --popover-foreground: #1E1A14;
-  --primary: #B5553A;
-  --primary-foreground: #FFF8EC;
-  --secondary: #EFE6D4;
-  --secondary-foreground: #3B342A;
-  --muted: #EFE6D4;
-  --muted-foreground: #7A6F5E;
-  --accent: #EFE6D4;
-  --accent-foreground: #3B342A;
-  --destructive: #B5553A;
-  --border: #E4D9C1;
-  --input: #E4D9C1;
-  --ring: #B5553A;
-  --chart-1: #B5553A;
-  --chart-2: #6B7A3A;
-  --chart-3: #C69840;
-  --chart-4: #D48A5E;
-  --chart-5: #6E3A4A;
   --radius: 0.75rem;
-  --sidebar: #FAF6EC;
-  --sidebar-foreground: #1E1A14;
-  --sidebar-primary: #B5553A;
-  --sidebar-primary-foreground: #FFF8EC;
-  --sidebar-accent: #EFE6D4;
-  --sidebar-accent-foreground: #3B342A;
-  --sidebar-border: #E4D9C1;
-  --sidebar-ring: #B5553A;
 
-  /* Text tiers: foreground > soft > muted > faint */
-  --soft-foreground: #3B342A;
-  --faint-foreground: #A89B85;
-  /* Hover and pressed primary, and primary text on a tinted background */
-  --primary-strong: #8F3F29;
-  /* Secondary emphasis: notes, highlighted figures */
-  --highlight: #D48A5E;
-  --highlight-foreground: #1E1A14;
-  --success: #6B7A3A;
-  --success-foreground: #4D5928;
-  --warning: #C69840;
-  --warning-foreground: #8A6520;
-  /* Dark panels on a light page (hero card, chat bubbles, selected chips) */
-  --inverse: #1E1A14;
-  --inverse-raised: #2d2418;
-  --inverse-foreground: #F5EFE3;
-  --inverse-success: #C7CDA8;
+  /* Text */
+  --text-headings: #1E1A14;
+  --text-body: #7A6F5E;
+  --text-labels: #A89B85;
+  --text-action: #B5553A;
+  --text-on-action: #FFF8EC;
+  --text-error: #B5553A; /* derived, not in Figma */
+  --text-success: #6B7A3A;
+  --text-warning: #C69840;
+  --text-highlight: #D48A5E; /* derived, not in Figma */
+
+  /* Surface */
+  --surface-page: #F5EFE3;
+  --surface-container-layer-1: #FAF6EC;
+  --surface-container-layer-3: #EFE6D4;
+  --surface-success: #6B7A3A;
+  --surface-warning: #C69840;
+  --surface-inverse: #1E1A14; /* derived, not in Figma */
+  --surface-inverse-raised: #2d2418; /* derived, not in Figma */
+
+  /* Border */
+  --border-primary: #E4D9C1;
+  --border-secondary: #B5553A;
+  --border-focus: #B5553A; /* derived, not in Figma */
+  --border-error: #B5553A; /* derived, not in Figma */
+  --border-success: #6B7A3A;
+  --border-warning: #C69840;
+
+  /* Button */
+  --button-surface-primary: #B5553A;
+  --button-surface-primary-hover: #8F3F29;
+  --button-surface-destructive: #B5553A;
+
+  /* Data */
+  --data-bar: #A89B85; /* derived, not in Figma */
+  --data-highlight: #B5553A; /* derived, not in Figma */
+  --data-track: #EFE6D4; /* derived, not in Figma */
+
+  /* Collisions */
+  --soft-foreground: #3B342A; /* collision: -> --text-headings in #98 */
+  --primary-strong: #8F3F29; /* collision: -> --text-action in #98 */
+  --success-foreground: #4D5928; /* collision: -> --text-success in #98 */
+  --warning-foreground: #8A6520; /* collision: -> --text-warning in #98 */
+  --inverse-foreground: #F5EFE3; /* collision: -> --text-on-action in #98 */
+  --inverse-success: #C7CDA8; /* collision: -> --text-success in #98 */
 }
 
 [data-appearance="dark"] {
-  --background: #1E1A14;
-  --foreground: #F5EFE3;
-  --card: #2d2418;
-  --card-foreground: #F5EFE3;
-  --popover: #2d2418;
-  --popover-foreground: #F5EFE3;
-  --primary: #D48A5E;
-  --primary-foreground: #1E1A14;
-  --secondary: #3B342A;
-  --secondary-foreground: #F5EFE3;
-  --muted: #3B342A;
-  --muted-foreground: #A89B85;
-  --accent: #3B342A;
-  --accent-foreground: #F5EFE3;
-  --destructive: #B5553A;
-  --border: rgba(245, 239, 227, 0.1);
-  --input: rgba(245, 239, 227, 0.15);
-  --ring: #D48A5E;
-  --chart-1: #D48A5E;
-  --chart-2: #C7CDA8;
-  --chart-3: #C69840;
-  --chart-4: #B5553A;
-  --chart-5: #6E3A4A;
-  --sidebar: #2d2418;
-  --sidebar-foreground: #F5EFE3;
-  --sidebar-primary: #D48A5E;
-  --sidebar-primary-foreground: #1E1A14;
-  --sidebar-accent: #3B342A;
-  --sidebar-accent-foreground: #F5EFE3;
-  --sidebar-border: rgba(245, 239, 227, 0.1);
-  --sidebar-ring: #D48A5E;
+  /* Text */
+  --text-headings: #F5EFE3;
+  --text-body: #A89B85;
+  --text-labels: #7A6F5E;
+  --text-action: #D48A5E;
+  --text-on-action: #1E1A14;
+  --text-error: #B5553A;
+  --text-success: #A3B06A;
+  --text-warning: #C69840;
+  --text-highlight: #D48A5E;
 
+  /* Surface */
+  --surface-page: #1E1A14;
+  --surface-container-layer-1: #2d2418;
+  --surface-container-layer-3: #3B342A;
+  --surface-success: #A3B06A;
+  --surface-warning: #C69840;
+  --surface-inverse: #2d2418;
+  --surface-inverse-raised: #3B342A;
+
+  /* Border */
+  --border-primary: rgba(245, 239, 227, 0.1);
+  --border-secondary: #D48A5E;
+  --border-focus: #D48A5E;
+  --border-error: #B5553A;
+  --border-success: #A3B06A;
+  --border-warning: #C69840;
+
+  /* Button */
+  --button-surface-primary: #D48A5E;
+  --button-surface-primary-hover: #E7A882;
+  --button-surface-destructive: #B5553A;
+
+  /* Data */
+  --data-bar: #7A6F5E;
+  --data-highlight: #D48A5E;
+  --data-track: #3B342A;
+
+  /* Collisions */
   --soft-foreground: #E4D9C1;
-  --faint-foreground: #7A6F5E;
   --primary-strong: #E7A882;
-  --highlight: #D48A5E;
-  --highlight-foreground: #1E1A14;
-  --success: #A3B06A;
   --success-foreground: #C7CDA8;
-  --warning: #C69840;
   --warning-foreground: #E0BE77;
-  --inverse: #2d2418;
-  --inverse-raised: #3B342A;
   --inverse-foreground: #F5EFE3;
   --inverse-success: #C7CDA8;
 }

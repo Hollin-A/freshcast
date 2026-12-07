@@ -16,7 +16,7 @@ export default async function OnboardingPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-screen flex-col bg-surface-page">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
         <OnboardingWizard />
       </div>

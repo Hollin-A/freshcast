@@ -21,7 +21,7 @@ const PasswordInput = React.forwardRef<
       <button
         type="button"
         tabIndex={-1}
-        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground text-sm select-none"
+        className="absolute right-3 top-1/2 -translate-y-1/2 text-text-body hover:text-text-headings text-sm select-none"
         onClick={() => setShow((s) => !s)}
         aria-label={show ? "Hide password" : "Show password"}
       >

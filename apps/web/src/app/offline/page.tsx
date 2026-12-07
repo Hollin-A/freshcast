@@ -4,7 +4,7 @@ export default function OfflinePage() {
       <div className="text-center">
         <p className="text-4xl mb-4">📡</p>
         <p className="text-lg font-medium mb-2">You&apos;re offline</p>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-text-body">
           Check your connection and try again.
         </p>
       </div>

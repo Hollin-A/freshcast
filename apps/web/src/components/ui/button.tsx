@@ -6,21 +6,21 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-all outline-none select-none focus-visible:border-border-focus focus-visible:ring-3 focus-visible:ring-border-focus/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-border-error aria-invalid:ring-3 aria-invalid:ring-border-error/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary-strong",
+        default: "bg-button-surface-primary text-text-on-action hover:bg-button-surface-primary-hover",
         outline:
-          "border-border bg-card text-foreground hover:bg-muted",
+          "border-border-primary bg-surface-container-layer-1 text-text-headings hover:bg-surface-container-layer-3",
         secondary:
-          "bg-muted text-foreground border-border hover:bg-border",
+          "bg-surface-container-layer-3 text-text-headings border-border-primary hover:bg-border-primary",
         ghost:
-          "hover:bg-muted hover:text-foreground",
+          "hover:bg-surface-container-layer-3 hover:text-text-headings",
         destructive:
-          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20",
-        link: "text-primary underline-offset-4 hover:underline",
-        inverse: "bg-inverse text-inverse-foreground hover:bg-inverse/90",
+          "bg-button-surface-destructive/10 text-text-error hover:bg-button-surface-destructive/20 focus-visible:border-border-error/40 focus-visible:ring-border-error/20",
+        link: "text-text-action underline-offset-4 hover:underline",
+        inverse: "bg-surface-inverse text-inverse-foreground hover:bg-surface-inverse/90",
       },
       size: {
         default: "h-10 gap-2 px-4",

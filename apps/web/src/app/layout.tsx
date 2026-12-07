@@ -55,9 +55,9 @@ export default async function RootLayout({
             richColors
             toastOptions={{
               style: {
-                background: "var(--card)",
-                border: "1px solid var(--border)",
-                color: "var(--foreground)",
+                background: "var(--surface-container-layer-1)",
+                border: "1px solid var(--border-primary)",
+                color: "var(--text-headings)",
                 fontFamily: "var(--font-sans), ui-sans-serif, system-ui, sans-serif",
               },
             }}

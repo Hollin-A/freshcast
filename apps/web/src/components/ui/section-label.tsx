@@ -1,8 +1,8 @@
 import { cn } from "@/lib/utils";
 
 const tones = {
-  muted: "text-muted-foreground",
-  highlight: "text-highlight",
+  muted: "text-text-body",
+  highlight: "text-text-highlight",
   success: "text-success-foreground",
 } as const;
 

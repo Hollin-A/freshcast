@@ -37,7 +37,7 @@ function ProgressDots({ step }: { step: number }) {
       {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
         <div
           key={i}
-          className={`h-1 flex-1 rounded-full ${i < step ? "bg-primary" : "bg-border"}`}
+          className={`h-1 flex-1 rounded-full ${i < step ? "bg-button-surface-primary" : "bg-border-primary"}`}
         />
       ))}
     </div>
@@ -69,22 +69,22 @@ function OnboardShell({
         {onBack ? (
           <button onClick={onBack} className="text-[15px] text-soft-foreground">← Back</button>
         ) : <div />}
-        <span className="font-mono text-[13px] tracking-wide text-muted-foreground">
+        <span className="font-mono text-[13px] tracking-wide text-text-body">
           Step {step} of {TOTAL_STEPS}
         </span>
         <div className="w-10" />
       </div>
       <ProgressDots step={step} />
       <div className="px-6 pt-8">
-        <h1 className="font-serif text-[28px] font-medium leading-[1.1] tracking-tight text-foreground">
+        <h1 className="font-serif text-[28px] font-medium leading-[1.1] tracking-tight text-text-headings">
           {title}
         </h1>
         {subtitle && (
-          <p className="mt-2.5 text-[15px] leading-relaxed text-muted-foreground">{subtitle}</p>
+          <p className="mt-2.5 text-[15px] leading-relaxed text-text-body">{subtitle}</p>
         )}
       </div>
       <div className="flex-1 overflow-auto px-5 pt-6">{children}</div>
-      <div className="border-t border-border bg-background px-5 pt-4 pb-10">
+      <div className="border-t border-border-primary bg-surface-page px-5 pt-4 pb-10">
         <Button size="lg" className="w-full" onClick={onCta} disabled={disabled}>
           {cta}
         </Button>
@@ -110,8 +110,8 @@ function BusinessTypeTile({
       onClick={onClick}
       className={`flex min-h-[80px] flex-col items-start justify-between rounded-xl border p-3 text-left transition-colors ${
         selected
-          ? "border-inverse bg-inverse text-inverse-foreground"
-          : "border-border bg-card text-foreground"
+          ? "border-surface-inverse bg-surface-inverse text-inverse-foreground"
+          : "border-border-primary bg-surface-container-layer-1 text-text-headings"
       }`}
     >
       <span className="text-[22px]">{icon}</span>
@@ -224,7 +224,7 @@ export function OnboardingWizard() {
               {...step1Form.register("name")}
             />
             {step1Form.formState.errors.name && (
-              <p className="text-sm text-destructive">{step1Form.formState.errors.name.message}</p>
+              <p className="text-sm text-text-error">{step1Form.formState.errors.name.message}</p>
             )}
           </div>
           <div>
@@ -244,7 +244,7 @@ export function OnboardingWizard() {
               })}
             </div>
             {step1Form.formState.errors.type && (
-              <p className="mt-2 text-sm text-destructive">{step1Form.formState.errors.type.message}</p>
+              <p className="mt-2 text-sm text-text-error">{step1Form.formState.errors.type.message}</p>
             )}
           </div>
         </div>
@@ -267,7 +267,7 @@ export function OnboardingWizard() {
           {products.map((product, index) => (
             <div
               key={index}
-              className="flex items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-3"
+              className="flex items-center gap-3 rounded-xl border border-border-primary bg-surface-container-layer-1 px-3.5 py-3"
             >
               <div className="flex-1">
                 <Input
@@ -282,14 +282,14 @@ export function OnboardingWizard() {
                   placeholder="unit"
                   value={product.defaultUnit}
                   onChange={(e) => updateProduct(index, "defaultUnit", e.target.value)}
-                  className="w-14 bg-transparent text-center text-[11px] outline-none placeholder:text-faint-foreground"
+                  className="w-14 bg-transparent text-center text-[11px] outline-none placeholder:text-text-labels"
                 />
               </Badge>
               {products.length > 1 && (
                 <button
                   type="button"
                   onClick={() => removeProductRow(index)}
-                  className="text-lg text-faint-foreground hover:text-foreground"
+                  className="text-lg text-text-labels hover:text-text-headings"
                   aria-label={`Remove product ${index + 1}`}
                 >
                   ×
@@ -301,9 +301,9 @@ export function OnboardingWizard() {
             <button
               type="button"
               onClick={addProductRow}
-              className="flex items-center gap-2.5 rounded-xl border border-dashed border-border px-3.5 py-3 text-sm text-muted-foreground"
+              className="flex items-center gap-2.5 rounded-xl border border-dashed border-border-primary px-3.5 py-3 text-sm text-text-body"
             >
-              <span className="text-lg text-primary">＋</span> Add a product
+              <span className="text-lg text-text-action">＋</span> Add a product
             </button>
           )}
         </div>
@@ -322,7 +322,7 @@ export function OnboardingWizard() {
       onBack={() => setStep(2)}
       disabled={isSubmitting}
     >
-      <div className="rounded-2xl border border-border bg-card p-5">
+      <div className="rounded-2xl border border-border-primary bg-surface-container-layer-1 p-5">
         <SectionLabel className="mb-3">What happens next</SectionLabel>
         {[
           ["1", "Log each day after closing", "Takes under 30 seconds. Just type it in your own words."],
@@ -331,14 +331,14 @@ export function OnboardingWizard() {
         ].map(([n, title, desc], i) => (
           <div
             key={n}
-            className={`flex gap-3 py-2.5 ${i > 0 ? "border-t border-border" : ""}`}
+            className={`flex gap-3 py-2.5 ${i > 0 ? "border-t border-border-primary" : ""}`}
           >
-            <div className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-primary font-serif text-sm font-semibold text-primary-foreground">
+            <div className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-button-surface-primary font-serif text-sm font-semibold text-text-on-action">
               {n}
             </div>
             <div>
-              <p className="text-sm font-semibold text-foreground">{title}</p>
-              <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">{desc}</p>
+              <p className="text-sm font-semibold text-text-headings">{title}</p>
+              <p className="mt-0.5 text-[13px] leading-relaxed text-text-body">{desc}</p>
             </div>
           </div>
         ))}
