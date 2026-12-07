@@ -39,9 +39,9 @@ Stories (`*.stories.tsx`, beside the component) catalogue the components in `com
 
 ## Playwright journeys (web)
 
-Journeys live in `apps/web/e2e/`: log in, log a sale, the dashboard and history, each at a mobile and a desktop viewport in the light and dark Appearance, each compared with a committed screenshot.
+Journeys live in `apps/web/e2e/`: log in, log a sale, the dashboard, history and settings, each at a mobile and a desktop viewport in the light and dark Appearance, each compared with a committed screenshot.
 
-They run against a production build of the App with real Auth.js and a throwaway Postgres; the setup project logs in once and saves the session. Server components read only the session and the seeded Business, and every other `/api` call the browser makes is answered by the same MSW handlers as the component tests (through `@msw/playwright`), with the browser clock pinned to the fixture date. An API call without a handler fails the test. Chromium runs in Playwright's Docker image so screenshots render the same on a Mac and in CI.
+They run against a production build of the App with real Auth.js and a throwaway Postgres; the setup project logs in once and saves the session. Every `/api` call the browser makes is answered by the same MSW handlers as the component tests (through `@msw/playwright`), with the browser clock pinned to the fixture date. Server Components that call the API directly (`serverApiRequest`) reach a stub on `API_URL` (`e2e/api-stub.ts`, started by the global setup), which answers from the API-shaped handlers in `src/test/msw/api-handlers.ts`. When a page starts reading something new on the server, add a handler there. An API call without a handler fails the test, in the browser and in the stub alike. Chromium runs in Playwright's Docker image so screenshots render the same on a Mac and in CI.
 
 ```bash
 pnpm --filter @freshcast/web e2e:up      # Postgres and the Playwright browser (Docker)

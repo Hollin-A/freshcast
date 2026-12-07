@@ -5,6 +5,10 @@
 export const E2E_PORT = 3100;
 export const E2E_BASE_URL = `http://localhost:${E2E_PORT}`;
 
+/** The API stub (e2e/api-stub.ts) that answers the App's server-side API calls. */
+export const E2E_API_PORT = 3101;
+export const E2E_API_URL = `http://localhost:${E2E_API_PORT}`;
+
 /** The Playwright server in e2e/compose.yml. */
 export const E2E_BROWSER_WS =
   process.env.PW_TEST_CONNECT_WS_ENDPOINT ?? "ws://127.0.0.1:3333/";
@@ -15,11 +19,12 @@ export const E2E_DATABASE_URL =
 
 /**
  * Environment for `next build` and `next start`. Values set here win over
- * apps/web/.env, so a local run never reaches the real database, Sentry,
- * Claude or email. Empty strings switch those services off.
+ * apps/web/.env, so a local run never reaches the real database, API,
+ * Sentry, Claude or email. Empty strings switch those services off.
  */
 export const E2E_APP_ENV: Record<string, string> = {
   DATABASE_URL: E2E_DATABASE_URL,
+  API_URL: E2E_API_URL,
   AUTH_SECRET: "e2e-only-secret",
   AUTH_URL: E2E_BASE_URL,
   NEXT_PUBLIC_SENTRY_DSN: "",

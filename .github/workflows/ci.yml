@@ -202,7 +202,7 @@ jobs:
           DATABASE_URL: postgresql://e2e:e2e@localhost:54329/freshcast_e2e
           AUTH_SECRET: e2e-only-secret
           AUTH_URL: http://localhost:3100
-          API_URL: http://localhost:4000
+          API_URL: http://localhost:3101
           NEXT_PUBLIC_SENTRY_DSN: ""
 
       - name: Journeys
