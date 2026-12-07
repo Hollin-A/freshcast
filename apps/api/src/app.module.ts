@@ -10,6 +10,7 @@ import { GuardsModule } from "./guards/guards.module.js";
 import { HealthModule } from "./health/health.module.js";
 import { LoggingModule } from "./logging/logging.module.js";
 import { ProductsModule } from "./products/products.module.js";
+import { SalesModule } from "./sales/sales.module.js";
 import { SecretsModule } from "./secrets/secrets.module.js";
 
 @Module({
@@ -29,6 +30,7 @@ import { SecretsModule } from "./secrets/secrets.module.js";
     AccountModule,
     BusinessModule,
     ProductsModule,
+    SalesModule,
   ],
   providers: [...HTTP_PIPELINE],
 })
