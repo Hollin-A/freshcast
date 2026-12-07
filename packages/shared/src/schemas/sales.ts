@@ -20,23 +20,27 @@ export const createSalesSchema = z.object({
   items: salesItemsSchema,
 });
 
-// POST /api/sales/parse
+// POST /api/sales/parse (Legacy) and POST /sales/parse
 export const parseSalesSchema = z.object({
   text: z.string().min(1).max(1000),
 });
 
 // One parsed line from the sales parsers, shown on the
 // confirmation screen before saving.
-export type ParsedItem = {
-  rawText: string;
-  product: string;
-  productId: string | null;
-  quantity: number;
-  unit: string | null;
-  matched: boolean;
-  status?: "ok" | "ambiguous";
-  clarification?: string;
-};
+export const parsedItemSchema = z.object({
+  rawText: z.string().describe("The part of the Vendor's text this line came from."),
+  product: z.string().describe("The matched Product's name, or the name as the Vendor wrote it."),
+  productId: z.string().nullable().describe("The matched Product, or null when no Product matched."),
+  quantity: z.number(),
+  unit: z.string().nullable(),
+  matched: z.boolean(),
+  status: z.enum(["ok", "ambiguous"]).optional().describe("Only from Claude. `ambiguous` when the quantity was vague."),
+  clarification: z.string().optional().describe("Only with `ambiguous`: a question for the Vendor."),
+});
+
+export type ParsedItem = z.infer<typeof parsedItemSchema>;
+
+export const PARSE_METHODS = ["llm", "rule-based"] as const;
 
 // The API's contract (ADR-023)
 
@@ -72,7 +76,16 @@ export const salesEntrySchema = z.object({
 
 export const salesEntryPageSchema = pageSchema(salesEntrySchema);
 
+// POST /sales/parse: suggested Sales items. Nothing is saved.
+export const parseSalesResponseSchema = z.object({
+  parsed: z.array(parsedItemSchema),
+  unmatched: z.array(z.string()).describe("The names of the parsed lines that matched no Product."),
+  parseMethod: z.enum(PARSE_METHODS).describe("`llm` when Claude parsed the text, `rule-based` when the fallback did."),
+});
+
 export type CreateSalesBody = z.infer<typeof createSalesSchema>;
 export type SalesWindowQuery = z.infer<typeof salesWindowQuerySchema>;
 export type ListSalesQuery = z.infer<typeof listSalesQuerySchema>;
 export type SalesEntryResponse = z.infer<typeof salesEntrySchema>;
+export type ParseSalesBody = z.infer<typeof parseSalesSchema>;
+export type ParseSalesResponse = z.infer<typeof parseSalesResponseSchema>;

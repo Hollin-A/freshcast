@@ -163,13 +163,13 @@ NextAuth.js catch-all handler. Manages sign-in, sign-out, and session callbacks.
 
 ## Sales
 
-> The App's `/api/sales`, `/api/sales/export` and `/api/sales/:id` paths go to the API's `/sales` endpoints through the [migration switchboard](ARCHITECTURE.md#migration-switchboard) (#37); their contract is in the API's OpenAPI document (`/docs`). Only `POST /api/sales/parse` is still a Legacy route, until #38.
+> The App's `/api/sales`, `/api/sales/export` and `/api/sales/:id` paths go to the API's `/sales` endpoints through the [migration switchboard](ARCHITECTURE.md#migration-switchboard) (#37); their contract is in the API's OpenAPI document (`/docs`). Only `POST /api/sales/parse` is still a Legacy route. The API's `POST /sales/parse` replaces it at the #38 switch, with the same body and fields, unwrapped.
 
 ### `POST /api/sales/parse`
 
-Parses a natural-language sales description into structured line items using Claude (falls back to rule-based parsing).
+Parses a Vendor's Natural language text into suggested Sales items, matched to the Business's active Products. Claude parses first; if it has no API key, fails or gives no list, the rule-based parser does. Nothing is saved.
 
-**Auth required:** Yes
+**Auth required:** Yes. **Rate limit:** 30 an hour per Business.
 
 **Request body:**
 ```json
@@ -179,20 +179,28 @@ Parses a natural-language sales description into structured line items using Cla
 **Response `200`:**
 ```json
 {
-  "parsed": [
-    {
-      "productId": "string",
-      "quantity": 12,
-      "unit": "kg",
-      "confidence": 0.95
-    }
-  ],
-  "parseMethod": "llm | rule-based",
-  "warnings": ["string"]
+  "data": {
+    "parsed": [
+      {
+        "rawText": "12kg tomatoes",
+        "product": "Tomatoes",
+        "productId": "string | null",
+        "quantity": 12,
+        "unit": "kg",
+        "matched": true,
+        "status": "ok | ambiguous",
+        "clarification": "string (only with ambiguous)"
+      }
+    ],
+    "unmatched": ["string"],
+    "parseMethod": "llm | rule-based"
+  }
 }
 ```
 
-**Error codes:** `UNAUTHORIZED` (401), `VALIDATION_ERROR` (400), `INTERNAL_ERROR` (500)
+`status` and `clarification` come only from Claude. A line that matched no Product has `productId: null` and its name in `unmatched`.
+
+**Error codes:** `UNAUTHORIZED` (401), `VALIDATION_ERROR` (400), `RATE_LIMITED` (429), `INTERNAL_ERROR` (500)
 
 ---
 

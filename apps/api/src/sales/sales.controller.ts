@@ -1,24 +1,31 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query, StreamableFile } from "@nestjs/common";
 import { ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiProduces, ApiTags } from "@nestjs/swagger";
 import { ZodResponse } from "nestjs-zod";
-import type { Page, SalesEntryResponse } from "@freshcast/shared";
+import type { Page, ParseSalesResponse, SalesEntryResponse } from "@freshcast/shared";
 import type { SessionBusiness } from "../auth/auth-context.js";
 import { CurrentBusiness } from "../auth/current-session.decorator.js";
 import { ApiProblemResponse } from "../openapi/problem.dto.js";
+import { RateLimit } from "../rate-limit/rate-limits.js";
 import {
   CreateSalesDto,
   ListSalesQueryDto,
+  ParseSalesDto,
+  ParseSalesResponseDto,
   SalesEntryDto,
   SalesEntryIdParamDto,
   SalesEntryPageDto,
   SalesWindowQueryDto,
 } from "./sales.dto.js";
+import { SalesParseService } from "./sales-parse.service.js";
 import { SalesService } from "./sales.service.js";
 
 @ApiTags("sales")
 @Controller("sales")
 export class SalesController {
-  constructor(private readonly sales: SalesService) {}
+  constructor(
+    private readonly sales: SalesService,
+    private readonly parser: SalesParseService
+  ) {}
 
   @Get()
   @ApiOperation({
@@ -36,6 +43,19 @@ export class SalesController {
   @ApiProblemResponse(422, "The date is after the Business's today (DATE_IN_FUTURE)")
   create(@CurrentBusiness() business: SessionBusiness, @Body() body: CreateSalesDto): Promise<SalesEntryResponse> {
     return this.sales.create(business, body);
+  }
+
+  @Post("parse")
+  @HttpCode(200)
+  @RateLimit("costly")
+  @ApiOperation({
+    summary:
+      "Suggest Sales items from the Vendor's Natural language text, matched to the Business's active Products. Claude parses it; if Claude fails, the rule-based parser does. Nothing is saved.",
+  })
+  @ZodResponse({ status: 200, type: ParseSalesResponseDto })
+  @ApiProblemResponse(429, "More than 30 parses in an hour (RATE_LIMITED)")
+  parse(@Body() { text }: ParseSalesDto): Promise<ParseSalesResponse> {
+    return this.parser.parse(text);
   }
 
   @Get("export")
