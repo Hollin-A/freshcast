@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import { apiFetch, ApiRequestError } from "@/lib/api-client";
 import { Badge } from "@/components/ui/badge";
+import { SectionLabel } from "@/components/ui/section-label";
 
 type Message = {
   role: "user" | "assistant";
@@ -76,7 +77,7 @@ export function ChatClient({ businessName }: { businessName: string }) {
       <div className="px-5 pt-14 pb-2">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Your data, only</p>
+            <SectionLabel>Your data, only</SectionLabel>
             <h1 className="mt-1 font-serif text-[32px] font-medium tracking-tight text-foreground">Ask Freshcast</h1>
           </div>
           <Badge variant="success">Private</Badge>

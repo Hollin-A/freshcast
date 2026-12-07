@@ -5,6 +5,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { SectionLabel } from "@/components/ui/section-label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDashboard } from "@/hooks/use-dashboard";
 import { useQueryClient } from "@tanstack/react-query";
@@ -206,9 +207,7 @@ function ForecastHero({
     <div className="mx-4 relative overflow-hidden rounded-2xl bg-linear-to-br from-inverse to-inverse-raised p-5 text-inverse-foreground">
       <div className="flex items-start justify-between relative">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-highlight">
-            Prep for tomorrow
-          </p>
+          <SectionLabel tone="highlight">Prep for tomorrow</SectionLabel>
           <p className="mt-1 font-serif text-[22px] font-medium tracking-tight">
             {dateLabel}
           </p>
@@ -305,9 +304,7 @@ function TodayStatus({
       <div className="mx-4 rounded-2xl border border-border bg-card p-4">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              Today · {dayLabel}
-            </p>
+            <SectionLabel>Today · {dayLabel}</SectionLabel>
             <p className="mt-1 font-serif text-lg font-medium text-foreground">
               You haven&apos;t logged yet
             </p>
@@ -330,9 +327,7 @@ function TodayStatus({
 
   return (
     <div className="mx-4 rounded-2xl border border-border bg-card p-4">
-      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-        Today · {dayLabel}
-      </p>
+      <SectionLabel>Today · {dayLabel}</SectionLabel>
       <p className="mt-1 font-serif text-lg font-medium text-foreground">
         {data.totalItems} product{data.totalItems !== 1 ? "s" : ""} · {Math.round(data.totalQuantity)} units
       </p>
@@ -375,9 +370,7 @@ function WeekStory({
     <div className="mx-4 rounded-2xl border border-border bg-card p-4">
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-            This week&apos;s rhythm
-          </p>
+          <SectionLabel>This week&apos;s rhythm</SectionLabel>
           {peakDayName && (
             <p className="mt-1.5 font-serif text-[22px] font-medium leading-tight tracking-tight text-foreground">
               {peakDayName} is your<br />biggest day.
@@ -438,9 +431,7 @@ function TopProducts({
 
   return (
     <div className="mx-4 rounded-2xl border border-border bg-card p-4">
-      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-        Top this week
-      </p>
+      <SectionLabel>Top this week</SectionLabel>
       <div className="mt-3.5 flex flex-col gap-3">
         {products.map((p, idx) => {
           const width = Math.max((p.totalQuantity / maxQty) * 100, 8);
@@ -481,14 +472,14 @@ function Insights({
 
   return (
     <div className="mx-4 rounded-2xl border border-border bg-card p-4">
-      <div className="flex items-center justify-between">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-          What Freshcast noticed
-        </p>
-        {timeLabel && (
-          <span className="font-mono text-[10px] text-faint-foreground">updated {timeLabel}</span>
-        )}
-      </div>
+      <SectionLabel
+        className="items-center"
+        trailing={
+          timeLabel ? <span className="font-mono text-[10px] text-faint-foreground">updated {timeLabel}</span> : null
+        }
+      >
+        What Freshcast noticed
+      </SectionLabel>
       <div className="mt-3 flex flex-col gap-3.5">
         {insights.map((insight, i) => {
           const description = (insight.metadata as Record<string, unknown> | null)?.description as string | undefined;

@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { SectionLabel } from "@/components/ui/section-label";
 
 interface ForecastDetailProps {
   product: string;
@@ -96,9 +97,7 @@ export function ForecastDetail({
         </div>
 
         <div className="px-5 pt-2 pb-1">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-            {product} · {unitLabel}
-          </p>
+          <SectionLabel>{product} · {unitLabel}</SectionLabel>
           <h1 className="mt-1 font-serif text-[26px] font-medium tracking-tight text-foreground">
             Prep <span className="text-primary">{predictedQuantity}</span> for tomorrow.
           </h1>
@@ -111,25 +110,26 @@ export function ForecastDetail({
         {/* 14-day chart */}
         {allBars.length > 0 && (
           <div className="mx-4 mt-5 rounded-2xl border border-border bg-card p-5">
-            <div className="flex items-baseline justify-between">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                {pastDays.length > 0 ? "Past 7d → Next 7d" : "Next 7 days"}
-              </p>
-              <div className="flex items-center gap-3">
-                {pastDays.length > 0 && (
+            <SectionLabel
+              trailing={
+                <div className="flex items-center gap-3">
+                  {pastDays.length > 0 && (
+                    <div className="flex items-center gap-1.5">
+                      <div className="h-2.5 w-2.5 rounded-sm bg-inverse" />
+                      <span className="font-mono text-[10px] text-faint-foreground">actual</span>
+                    </div>
+                  )}
                   <div className="flex items-center gap-1.5">
-                    <div className="h-2.5 w-2.5 rounded-sm bg-inverse" />
-                    <span className="font-mono text-[10px] text-faint-foreground">actual</span>
+                    <div className="h-2.5 w-2.5 rounded-sm" style={{
+                      background: "repeating-linear-gradient(135deg, var(--primary) 0 2px, color-mix(in srgb, var(--primary) 40%, transparent) 2px 4px)",
+                    }} />
+                    <span className="font-mono text-[10px] text-faint-foreground">forecast</span>
                   </div>
-                )}
-                <div className="flex items-center gap-1.5">
-                  <div className="h-2.5 w-2.5 rounded-sm" style={{
-                    background: "repeating-linear-gradient(135deg, var(--primary) 0 2px, color-mix(in srgb, var(--primary) 40%, transparent) 2px 4px)",
-                  }} />
-                  <span className="font-mono text-[10px] text-faint-foreground">forecast</span>
                 </div>
-              </div>
-            </div>
+              }
+            >
+              {pastDays.length > 0 ? "Past 7d → Next 7d" : "Next 7 days"}
+            </SectionLabel>
 
             <div className="relative mt-4" style={{ height: 160 }}>
               <div
@@ -197,9 +197,7 @@ export function ForecastDetail({
 
         {/* Why this number */}
         <div className="mx-4 mt-3 rounded-2xl border border-border bg-card p-4">
-          <p className="mb-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-            Why {predictedQuantity}
-          </p>
+          <SectionLabel className="mb-3">Why {predictedQuantity}</SectionLabel>
           {whyRows.map(([k, v], i) => (
             <div
               key={k}
@@ -214,7 +212,7 @@ export function ForecastDetail({
         {/* Prep card */}
         <div className="mx-4 mt-3 overflow-hidden rounded-2xl">
           <div className="bg-inverse p-5 text-inverse-foreground">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-highlight">Prep plan</p>
+            <SectionLabel tone="highlight">Prep plan</SectionLabel>
             <p className="mt-1 font-serif text-xl font-medium tracking-tight">
               {predictedQuantity} {unitLabel} tomorrow
             </p>
