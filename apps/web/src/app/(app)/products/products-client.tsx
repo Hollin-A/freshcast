@@ -10,8 +10,6 @@ import { SectionLabel } from "@/components/ui/section-label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProducts, useAddProduct, useUpdateProduct } from "@/hooks/use-products";
 
-const ACCENT_COLORS = ["bg-chart-1", "bg-chart-4", "bg-chart-3", "bg-chart-2", "bg-chart-5", "bg-muted-foreground"];
-
 export function ProductsClient() {
   const t = useTranslations("products");
   const tc = useTranslations("common");
@@ -70,17 +68,17 @@ export function ProductsClient() {
     <>
       <div className="px-5 pt-14 pb-2">
         <SectionLabel>Catalog · {products.length} products</SectionLabel>
-        <h1 className="mt-1 font-serif text-[32px] font-medium tracking-tight text-foreground">
+        <h1 className="mt-1 font-serif text-[32px] font-medium tracking-tight text-text-headings">
           Your products
         </h1>
       </div>
 
       <div className="mx-4 mb-4">
-        <div className="flex gap-2 rounded-xl border border-border bg-card p-1.5">
+        <div className="flex gap-2 rounded-xl border border-border-primary bg-surface-container-layer-1 p-1.5">
           <div className="flex flex-1 items-center gap-2 px-2.5">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-              <circle cx="11" cy="11" r="7" className="stroke-muted-foreground" strokeWidth="1.6"/>
-              <path d="M20 20l-4-4" className="stroke-muted-foreground" strokeWidth="1.6" strokeLinecap="round"/>
+              <circle cx="11" cy="11" r="7" className="stroke-text-body" strokeWidth="1.6"/>
+              <path d="M20 20l-4-4" className="stroke-text-body" strokeWidth="1.6" strokeLinecap="round"/>
             </svg>
             <Input
               placeholder="Add product or search…"
@@ -106,25 +104,25 @@ export function ProductsClient() {
         </div>
       ) : (
         <div className="flex flex-col gap-2.5 px-4">
-          {products.map((product, idx) => (
-            <div key={product.id} className="rounded-2xl border border-border bg-card p-3.5">
+          {products.map((product) => (
+            <div key={product.id} className="rounded-2xl border border-border-primary bg-surface-container-layer-1 p-3.5">
               {editingId === product.id ? (
                 <div className="flex items-center gap-2">
                   <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="flex-1" />
                   <Input value={editUnit} onChange={(e) => setEditUnit(e.target.value)} placeholder="unit" className="w-20" />
                   <Button size="sm" onClick={handleSaveEdit}>{tc("save")}</Button>
-                  <button onClick={() => setEditingId(null)} className="text-lg text-faint-foreground">×</button>
+                  <button onClick={() => setEditingId(null)} className="text-lg text-text-labels">×</button>
                 </div>
               ) : (
                 <div className="flex items-center gap-3">
-                  <div className={`h-9 w-2 shrink-0 rounded-sm ${ACCENT_COLORS[idx % ACCENT_COLORS.length]}`} />
+                  <div className="h-9 w-2 shrink-0 rounded-sm bg-surface-container-layer-3" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[15px] font-medium text-foreground">{product.name}</p>
+                    <p className="text-[15px] font-medium text-text-headings">{product.name}</p>
                     {product.avgPerDay !== undefined && product.avgPerDay > 0 && (
-                      <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                      <p className="mt-0.5 font-mono text-[11px] text-text-body">
                         avg {product.avgPerDay} {product.defaultUnit || "units"}/day
                         {product.trend !== undefined && product.trend !== 0 && (
-                          <span className={product.trend > 0 ? " text-success" : " text-destructive"}>
+                          <span className={product.trend > 0 ? " text-text-success" : " text-text-error"}>
                             {" · "}{product.trend > 0 ? "+" : ""}{product.trend}%
                           </span>
                         )}
@@ -132,14 +130,14 @@ export function ProductsClient() {
                     )}
                   </div>
                   {product.defaultUnit && <Badge variant="secondary">{product.defaultUnit}</Badge>}
-                  <button onClick={() => startEdit(product)} className="text-xs font-semibold text-muted-foreground">Edit</button>
-                  <button onClick={() => handleDeactivate(product.id)} className="text-lg text-faint-foreground">×</button>
+                  <button onClick={() => startEdit(product)} className="text-xs font-semibold text-text-body">Edit</button>
+                  <button onClick={() => handleDeactivate(product.id)} className="text-lg text-text-labels">×</button>
                 </div>
               )}
             </div>
           ))}
           {products.length === 0 && (
-            <p className="py-8 text-center text-sm text-muted-foreground">{t("noProducts")}</p>
+            <p className="py-8 text-center text-sm text-text-body">{t("noProducts")}</p>
           )}
         </div>
       )}

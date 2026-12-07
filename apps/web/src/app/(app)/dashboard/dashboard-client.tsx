@@ -31,9 +31,9 @@ export function DashboardClient() {
 
   if (!data.hasAnySales) {
     return (
-      <div className="mx-4 rounded-2xl border border-border bg-card p-8 text-center">
-        <p className="font-serif text-lg font-medium text-foreground">No sales logged yet</p>
-        <p className="mt-1 text-sm text-muted-foreground">
+      <div className="mx-4 rounded-2xl border border-border-primary bg-surface-container-layer-1 p-8 text-center">
+        <p className="font-serif text-lg font-medium text-text-headings">No sales logged yet</p>
+        <p className="mt-1 text-sm text-text-body">
           Log your first sales to see insights here
         </p>
         <div className="mt-5 flex flex-col items-center gap-3">
@@ -66,7 +66,7 @@ export function DashboardClient() {
           >
             {loadingDemo ? "Loading demo..." : "Try with demo data"}
           </Button>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-text-body">
             Sample data to preview the full dashboard experience
           </p>
         </div>
@@ -115,22 +115,22 @@ export function DashboardClient() {
 
 function PredictionProgressBar({ entries }: { entries: number }) {
   const tiers = [
-    { min: 0, max: 4, label: "Log 5 days to unlock predictions", color: "bg-primary/40" },
-    { min: 5, max: 14, label: "Basic predictions active", color: "bg-warning/60" },
-    { min: 15, max: 29, label: "Predictions improving", color: "bg-success/50" },
-    { min: 30, max: Infinity, label: "Predictions are reliable", color: "bg-success" },
+    { min: 0, max: 4, label: "Log 5 days to unlock predictions", color: "bg-button-surface-primary/40" },
+    { min: 5, max: 14, label: "Basic predictions active", color: "bg-surface-warning/60" },
+    { min: 15, max: 29, label: "Predictions improving", color: "bg-surface-success/50" },
+    { min: 30, max: Infinity, label: "Predictions are reliable", color: "bg-surface-success" },
   ];
 
   const currentTier = tiers.find((t) => entries >= t.min && entries <= t.max) || tiers[0];
   const progress = Math.min((entries / 30) * 100, 100);
 
   return (
-    <div className="mx-4 rounded-2xl border border-border bg-card px-4 py-3">
+    <div className="mx-4 rounded-2xl border border-border-primary bg-surface-container-layer-1 px-4 py-3">
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs font-semibold text-foreground">{currentTier.label}</span>
-        <span className="font-mono text-xs text-muted-foreground">{entries} entries</span>
+        <span className="text-xs font-semibold text-text-headings">{currentTier.label}</span>
+        <span className="font-mono text-xs text-text-body">{entries} entries</span>
       </div>
-      <div className="relative h-1.5 rounded-full bg-muted">
+      <div className="relative h-1.5 rounded-full bg-data-track">
         <div
           className={`h-full rounded-full transition-all duration-500 ${currentTier.color}`}
           style={{ width: `${progress}%` }}
@@ -204,7 +204,7 @@ function ForecastHero({
   }
 
   return (
-    <div className="mx-4 relative overflow-hidden rounded-2xl bg-linear-to-br from-inverse to-inverse-raised p-5 text-inverse-foreground">
+    <div className="mx-4 relative overflow-hidden rounded-2xl bg-linear-to-br from-surface-inverse to-surface-inverse-raised p-5 text-inverse-foreground">
       <div className="flex items-start justify-between relative">
         <div>
           <SectionLabel tone="highlight">Prep for tomorrow</SectionLabel>
@@ -254,7 +254,7 @@ function ForecastHero({
                 </div>
               )}
               <div className="text-right min-w-[80px]">
-                <span className="font-serif text-2xl font-medium tracking-tight text-highlight">
+                <span className="font-serif text-2xl font-medium tracking-tight text-text-highlight">
                   {p.predictedQuantity}
                 </span>
                 <p className="text-[11px] text-inverse-foreground/60">
@@ -272,7 +272,7 @@ function ForecastHero({
       <div className="flex gap-2.5">
         <button
           onClick={handlePrepList}
-          className="flex h-11 flex-1 items-center justify-center rounded-full bg-highlight font-semibold text-sm text-foreground"
+          className="flex h-11 flex-1 items-center justify-center rounded-full bg-text-highlight font-semibold text-sm text-text-headings"
         >
           Use as prep list
         </button>
@@ -301,14 +301,14 @@ function TodayStatus({
 
   if (data.totalItems === 0) {
     return (
-      <div className="mx-4 rounded-2xl border border-border bg-card p-4">
+      <div className="mx-4 rounded-2xl border border-border-primary bg-surface-container-layer-1 p-4">
         <div className="flex items-center justify-between">
           <div>
             <SectionLabel>Today · {dayLabel}</SectionLabel>
-            <p className="mt-1 font-serif text-lg font-medium text-foreground">
+            <p className="mt-1 font-serif text-lg font-medium text-text-headings">
               You haven&apos;t logged yet
             </p>
-            <p className="mt-0.5 text-[13px] text-muted-foreground">
+            <p className="mt-0.5 text-[13px] text-text-body">
               30 seconds to keep your forecast sharp.
             </p>
           </div>
@@ -326,17 +326,17 @@ function TodayStatus({
   }
 
   return (
-    <div className="mx-4 rounded-2xl border border-border bg-card p-4">
+    <div className="mx-4 rounded-2xl border border-border-primary bg-surface-container-layer-1 p-4">
       <SectionLabel>Today · {dayLabel}</SectionLabel>
-      <p className="mt-1 font-serif text-lg font-medium text-foreground">
+      <p className="mt-1 font-serif text-lg font-medium text-text-headings">
         {data.totalItems} product{data.totalItems !== 1 ? "s" : ""} · {Math.round(data.totalQuantity)} units
       </p>
       <div className="mt-3 flex flex-col gap-1">
         {data.items.map((item, i) => (
           <div key={i} className="flex justify-between text-sm">
-            <span className="text-foreground">{item.product}</span>
+            <span className="text-text-headings">{item.product}</span>
             <span className="font-mono text-xs font-semibold text-soft-foreground">
-              {item.quantity} <span className="text-faint-foreground">{item.unit || ""}</span>
+              {item.quantity} <span className="text-text-labels">{item.unit || ""}</span>
             </span>
           </div>
         ))}
@@ -367,12 +367,12 @@ function WeekStory({
     : "";
 
   return (
-    <div className="mx-4 rounded-2xl border border-border bg-card p-4">
+    <div className="mx-4 rounded-2xl border border-border-primary bg-surface-container-layer-1 p-4">
       <div className="flex items-start justify-between">
         <div>
           <SectionLabel>This week&apos;s rhythm</SectionLabel>
           {peakDayName && (
-            <p className="mt-1.5 font-serif text-[22px] font-medium leading-tight tracking-tight text-foreground">
+            <p className="mt-1.5 font-serif text-[22px] font-medium leading-tight tracking-tight text-text-headings">
               {peakDayName} is your<br />biggest day.
             </p>
           )}
@@ -390,7 +390,7 @@ function WeekStory({
           return (
             <div key={day.date} className="flex h-full flex-col items-center justify-end">
               <div
-                className={`w-full rounded-t ${isPeak ? "bg-primary" : "bg-muted"}`}
+                className={`w-full rounded-t ${isPeak ? "bg-data-highlight" : "bg-data-bar"}`}
                 style={{ height: `${Math.max(pct, 3)}%` }}
               />
             </div>
@@ -404,7 +404,7 @@ function WeekStory({
           return (
             <span
               key={day.date}
-              className={`text-center font-mono text-[10px] font-semibold ${isPeak ? "text-primary" : "text-faint-foreground"}`}
+              className={`text-center font-mono text-[10px] font-semibold ${isPeak ? "text-text-action" : "text-text-labels"}`}
             >
               {label}
             </span>
@@ -414,8 +414,6 @@ function WeekStory({
     </div>
   );
 }
-
-const BAR_COLORS = ["bg-chart-1", "bg-chart-4", "bg-chart-3", "bg-chart-2", "bg-chart-5"];
 
 function TopProducts({
   products,
@@ -430,7 +428,7 @@ function TopProducts({
   const maxQty = products[0]?.totalQuantity || 1;
 
   return (
-    <div className="mx-4 rounded-2xl border border-border bg-card p-4">
+    <div className="mx-4 rounded-2xl border border-border-primary bg-surface-container-layer-1 p-4">
       <SectionLabel>Top this week</SectionLabel>
       <div className="mt-3.5 flex flex-col gap-3">
         {products.map((p, idx) => {
@@ -438,14 +436,14 @@ function TopProducts({
           return (
             <div key={p.rank}>
               <div className="mb-1 flex justify-between text-sm">
-                <span className="font-medium text-foreground">{p.product}</span>
+                <span className="font-medium text-text-headings">{p.product}</span>
                 <span className="font-mono text-xs font-semibold text-soft-foreground">
-                  {p.totalQuantity} <span className="text-faint-foreground">{p.unit || ""}</span>
+                  {p.totalQuantity} <span className="text-text-labels">{p.unit || ""}</span>
                 </span>
               </div>
-              <div className="h-1 rounded-full bg-muted">
+              <div className="h-1 rounded-full bg-data-track">
                 <div
-                  className={`h-full rounded-full ${BAR_COLORS[idx % BAR_COLORS.length]}`}
+                  className={`h-full rounded-full ${idx === 0 ? "bg-data-highlight" : "bg-data-bar"}`}
                   style={{ width: `${width}%` }}
                 />
               </div>
@@ -464,18 +462,16 @@ function Insights({
   insights: { type: string; content: string; metadata?: Record<string, unknown> | null }[];
   lastUpdated?: string;
 }) {
-  const ACCENT_COLORS = ["bg-chart-2", "bg-chart-1", "bg-chart-3"];
-
   const timeLabel = lastUpdated
     ? new Date(lastUpdated).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase()
     : null;
 
   return (
-    <div className="mx-4 rounded-2xl border border-border bg-card p-4">
+    <div className="mx-4 rounded-2xl border border-border-primary bg-surface-container-layer-1 p-4">
       <SectionLabel
         className="items-center"
         trailing={
-          timeLabel ? <span className="font-mono text-[10px] text-faint-foreground">updated {timeLabel}</span> : null
+          timeLabel ? <span className="font-mono text-[10px] text-text-labels">updated {timeLabel}</span> : null
         }
       >
         What Freshcast noticed
@@ -485,13 +481,13 @@ function Insights({
           const description = (insight.metadata as Record<string, unknown> | null)?.description as string | undefined;
           return (
             <div key={i} className="flex gap-3">
-              <div className={`w-[3px] shrink-0 rounded-full ${ACCENT_COLORS[i % ACCENT_COLORS.length]}`} />
+              <div className="w-[3px] shrink-0 rounded-full bg-data-bar" />
               <div>
-                <p className="font-serif text-base font-medium tracking-tight text-foreground">
+                <p className="font-serif text-base font-medium tracking-tight text-text-headings">
                   {insight.content}
                 </p>
                 {description && (
-                  <p className="mt-0.5 text-[13px] text-muted-foreground">{description}</p>
+                  <p className="mt-0.5 text-[13px] text-text-body">{description}</p>
                 )}
               </div>
             </div>

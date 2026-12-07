@@ -19,7 +19,7 @@ export const Highlight = meta.story({
   args: { tone: "highlight", children: "Prep for tomorrow" },
   decorators: [
     (Story) => (
-      <div className="rounded-2xl bg-inverse p-5">
+      <div className="rounded-2xl bg-surface-inverse p-5">
         <Story />
       </div>
     ),
@@ -31,6 +31,6 @@ export const Success = meta.story({ args: { tone: "success", children: "Once sav
 export const WithTrailing = meta.story({
   args: {
     children: "Parsed items",
-    trailing: <span className="text-[13px] font-semibold text-primary">3 items</span>,
+    trailing: <span className="text-[13px] font-semibold text-text-action">3 items</span>,
   },
 });

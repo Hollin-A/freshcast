@@ -9,19 +9,19 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary/10 text-primary-strong border-primary/25",
+        default: "bg-button-surface-primary/10 text-primary-strong border-border-secondary/25",
         secondary:
-          "bg-muted text-soft-foreground border-border",
+          "bg-surface-container-layer-3 text-soft-foreground border-border-primary",
         destructive:
-          "bg-destructive/10 text-destructive border-destructive/25",
+          "bg-button-surface-destructive/10 text-text-error border-border-error/25",
         outline:
-          "border-border text-foreground",
+          "border-border-primary text-text-headings",
         ghost:
-          "hover:bg-muted hover:text-soft-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
-        success: "bg-success/10 text-success-foreground border-success/25",
-        warning: "bg-warning/12 text-warning-foreground border-warning/30",
-        inverse: "bg-inverse text-inverse-foreground border-inverse",
+          "hover:bg-surface-container-layer-3 hover:text-soft-foreground",
+        link: "text-text-action underline-offset-4 hover:underline",
+        success: "bg-surface-success/10 text-success-foreground border-border-success/25",
+        warning: "bg-surface-warning/12 text-warning-foreground border-border-warning/30",
+        inverse: "bg-surface-inverse text-inverse-foreground border-surface-inverse",
       },
     },
     defaultVariants: {

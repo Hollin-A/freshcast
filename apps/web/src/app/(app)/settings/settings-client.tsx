@@ -17,7 +17,7 @@ function SettingsRow({
   action,
 }: {
   icon: string;
-  /** Background class for the icon tile, e.g. bg-chart-1 */
+  /** Background class for the icon tile, e.g. bg-surface-container-layer-3 */
   tone: string;
   label: string;
   detail?: string;
@@ -25,16 +25,16 @@ function SettingsRow({
   action?: React.ReactNode;
 }) {
   return (
-    <div className={`flex items-center gap-3 px-3.5 py-3.5 ${last ? "" : "border-b border-border"}`}>
+    <div className={`flex items-center gap-3 px-3.5 py-3.5 ${last ? "" : "border-b border-border-primary"}`}>
       <div
-        className={`flex h-[30px] w-[30px] items-center justify-center rounded-lg text-sm text-primary-foreground ${tone}`}
+        className={`flex h-[30px] w-[30px] items-center justify-center rounded-lg text-sm text-text-on-action ${tone}`}
       >
         {icon}
       </div>
-      <span className="flex-1 text-[15px] text-foreground">{label}</span>
-      {detail && <span className="text-sm text-muted-foreground">{detail}</span>}
+      <span className="flex-1 text-[15px] text-text-headings">{label}</span>
+      {detail && <span className="text-sm text-text-body">{detail}</span>}
       {action}
-      {!action && <span className="text-faint-foreground">›</span>}
+      {!action && <span className="text-text-labels">›</span>}
     </div>
   );
 }
@@ -90,12 +90,12 @@ export function SettingsClient({
     <>
       <div className="px-5 pt-14 pb-2">
         <SectionLabel>Settings</SectionLabel>
-        <h1 className="mt-1 font-serif text-[32px] font-medium tracking-tight text-foreground">{businessName}</h1>
+        <h1 className="mt-1 font-serif text-[32px] font-medium tracking-tight text-text-headings">{businessName}</h1>
       </div>
 
       {/* Business card */}
-      <div className="mx-4 mb-4 flex items-center gap-3.5 rounded-2xl bg-inverse p-4.5 text-inverse-foreground">
-        <div className="flex h-[50px] w-[50px] items-center justify-center rounded-xl bg-primary font-serif text-[22px] font-semibold">
+      <div className="mx-4 mb-4 flex items-center gap-3.5 rounded-2xl bg-surface-inverse p-4.5 text-inverse-foreground">
+        <div className="flex h-[50px] w-[50px] items-center justify-center rounded-xl bg-button-surface-primary font-serif text-[22px] font-semibold">
           {(userName[0] || "U").toUpperCase()}
         </div>
         <div className="min-w-0 flex-1">
@@ -107,9 +107,9 @@ export function SettingsClient({
 
       {/* Email verification */}
       {!emailVerified && (
-        <div className="mx-4 mb-4 rounded-2xl border border-warning/30 bg-warning/8 p-3.5">
+        <div className="mx-4 mb-4 rounded-2xl border border-border-warning/30 bg-surface-warning/8 p-3.5">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-foreground">Email not verified</p>
+            <p className="text-sm text-text-headings">Email not verified</p>
             <Button
               variant="secondary"
               size="sm"
@@ -134,49 +134,49 @@ export function SettingsClient({
 
       {/* Business settings */}
       <SectionLabel className="mx-5 mb-2.5 mt-4">Business</SectionLabel>
-      <div className="mx-4 overflow-hidden rounded-2xl border border-border bg-card">
-        <SettingsRow icon="🏪" tone="bg-chart-1" label="Business name" detail={businessName} />
-        <SettingsRow icon="🗓" tone="bg-chart-2" label="Timezone" detail={timezoneCity} />
-        <SettingsRow icon="🎯" tone="bg-chart-5" label="Holiday region" detail={region} />
-        <SettingsRow icon="🌐" tone="bg-chart-3" label="Language" detail="English" last />
+      <div className="mx-4 overflow-hidden rounded-2xl border border-border-primary bg-surface-container-layer-1">
+        <SettingsRow icon="🏪" tone="bg-surface-container-layer-3" label="Business name" detail={businessName} />
+        <SettingsRow icon="🗓" tone="bg-surface-container-layer-3" label="Timezone" detail={timezoneCity} />
+        <SettingsRow icon="🎯" tone="bg-surface-container-layer-3" label="Holiday region" detail={region} />
+        <SettingsRow icon="🌐" tone="bg-surface-container-layer-3" label="Language" detail="English" last />
       </div>
 
       {/* Weekly summary email: paused until it's rebuilt in Stage 4f (#42). */}
 
       {/* Data */}
       <SectionLabel className="mx-5 mb-2.5 mt-6">Data</SectionLabel>
-      <div className="mx-4 overflow-hidden rounded-2xl border border-border bg-card">
+      <div className="mx-4 overflow-hidden rounded-2xl border border-border-primary bg-surface-container-layer-1">
         <SettingsRow
           icon="⬇"
-          tone="bg-muted-foreground"
+          tone="bg-surface-container-layer-3"
           label="Export sales as CSV"
           action={
             <button
               onClick={() => window.open("/api/sales/export", "_blank")}
-              className="text-sm font-semibold text-primary"
+              className="text-sm font-semibold text-text-action"
             >
               Export
             </button>
           }
         />
-        <SettingsRow icon="🗑" tone="bg-destructive" label="Delete all data" last action={
+        <SettingsRow icon="🗑" tone="bg-button-surface-destructive" label="Delete all data" last action={
           <button
             onClick={handleDeleteAccount}
             disabled={isDeleting}
-            className="text-sm font-semibold text-destructive"
+            className="text-sm font-semibold text-text-error"
           >
             {isDeleting ? "Deleting..." : "Delete"}
           </button>
         } />
       </div>
 
-      <p className="mx-10 mt-6 text-center font-serif text-[13px] italic leading-relaxed text-muted-foreground">
+      <p className="mx-10 mt-6 text-center font-serif text-[13px] italic leading-relaxed text-text-body">
         Your data is private.<br />Freshcast only works for your business.
       </p>
 
       <button
         onClick={() => signOut({ callbackUrl: "/login" })}
-        className="mx-auto mt-4 block text-center text-[13px] font-semibold text-primary"
+        className="mx-auto mt-4 block text-center text-[13px] font-semibold text-text-action"
       >
         Log out
       </button>
