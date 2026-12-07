@@ -13,8 +13,7 @@ export function sanitizeText(input: string): string {
 
 /**
  * The units the rule-based sales parser finds in a Vendor's text, before
- * `normalizeUnit()`. Moved from the Legacy API so the API's parser uses the
- * same list (#38).
+ * `normalizeUnit()` (#38).
  */
 export const KNOWN_UNITS = [
   "kg",

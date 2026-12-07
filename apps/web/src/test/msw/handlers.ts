@@ -158,8 +158,8 @@ export function createHandlers(scenario: Scenario = onboarded) {
         ? new HttpResponse(null, { status: 204 })
         : problem(404, "NOT_FOUND", "Sales entry not found"),
     ),
-    // Matches each product named in the text; the real parser is covered by
-    // the service tests.
+    // Matches each product named in the text; the API's tests cover the
+    // real parsers.
     http.post("/api/sales/parse", async ({ request }) => {
       const body = await parseBody(request, parseSalesSchema);
       if (!body.success) return invalidBody(body.error);

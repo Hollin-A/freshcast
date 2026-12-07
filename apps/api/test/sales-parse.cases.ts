@@ -2,11 +2,9 @@
 // (ADR-023 §2, #38): the message sent to Claude, and how its reply becomes
 // parsed lines. The Legacy API had no tests for this part.
 //
-// A Legacy suite (apps/web/src/services/__tests__/
-// llm-sales-parser.characterisation.test.ts) runs them against the Legacy
-// parser, so `expected` is what the Legacy API does today. The API runs the
-// same cases through its mapping in a unit test and through POST
-// /sales/parse in test/sales-parse.e2e-spec.ts.
+// The API runs them through its mapping in a unit test
+// (src/sales/llm-sales-parser.test.ts). They were first checked against the
+// Legacy parser, deleted in #38, so `expected` is the Legacy output.
 //
 // The rule-based fallback keeps its own unit tests, which moved with it.
 

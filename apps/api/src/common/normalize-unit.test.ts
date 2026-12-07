@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { normalizeUnit } from "../unit-normalizer";
+import { normalizeUnit } from "@freshcast/shared";
+
+// normalizeUnit() lives in @freshcast/shared, which has no test runner; the
+// API is its only caller (Products, onboarding and the sales parsers).
 
 describe("normalizeUnit", () => {
   it("returns null for null/undefined input", () => {

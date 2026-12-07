@@ -5,7 +5,7 @@ import type { ParserProduct } from "./parser-product.js";
 // Natural language parsing with Claude, moved from the Legacy API's
 // services/llm-sales-parser.ts and prompts/parser.ts (#38). The prompt, the
 // user message and the mapping are unchanged; test/sales-parse.cases.ts
-// pins them against the Legacy parser.
+// pins them, first checked against the Legacy parser.
 
 /**
  * NL sales parser prompt, v2 (2026-04-24).

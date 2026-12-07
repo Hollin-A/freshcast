@@ -163,44 +163,7 @@ NextAuth.js catch-all handler. Manages sign-in, sign-out, and session callbacks.
 
 ## Sales
 
-> Every App `/api/sales` path, `parse` included, goes to the API's `/sales` endpoints through the [migration switchboard](ARCHITECTURE.md#migration-switchboard) (#37, #38); their contract is in the API's OpenAPI document (`/docs`). `POST /sales/parse` takes the same body and returns the same fields without the `{ data }` envelope, and its errors are Problem Details. The Legacy route below is no longer reached, and #38's delete step removes it.
-
-### `POST /api/sales/parse`
-
-Parses a Vendor's Natural language text into suggested Sales items, matched to the Business's active Products. Claude parses first; if it has no API key, fails or gives no list, the rule-based parser does. Nothing is saved.
-
-**Auth required:** Yes. **Rate limit:** 30 an hour per Business.
-
-**Request body:**
-```json
-{ "text": "string (1–1000 chars)" }
-```
-
-**Response `200`:**
-```json
-{
-  "data": {
-    "parsed": [
-      {
-        "rawText": "12kg tomatoes",
-        "product": "Tomatoes",
-        "productId": "string | null",
-        "quantity": 12,
-        "unit": "kg",
-        "matched": true,
-        "status": "ok | ambiguous",
-        "clarification": "string (only with ambiguous)"
-      }
-    ],
-    "unmatched": ["string"],
-    "parseMethod": "llm | rule-based"
-  }
-}
-```
-
-`status` and `clarification` come only from Claude. A line that matched no Product has `productId: null` and its name in `unmatched`.
-
-**Error codes:** `UNAUTHORIZED` (401), `VALIDATION_ERROR` (400), `RATE_LIMITED` (429), `INTERNAL_ERROR` (500)
+> Every App `/api/sales` path goes to the API's `/sales` endpoints through the [migration switchboard](ARCHITECTURE.md#migration-switchboard) (#37, #38): the list, save, delete, CSV export and Natural language parsing (`POST /sales/parse`). Their contract is in the API's OpenAPI document (`/docs`). The Legacy Sales routes are deleted.
 
 ---
 
