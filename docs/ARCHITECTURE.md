@@ -140,8 +140,6 @@ src/
 │   │   │   ├── reset-password/route.ts
 │   │   │   ├── send-verification/route.ts
 │   │   │   └── verify-email/route.ts
-│   │   ├── sales/
-│   │   │   └── parse/route.ts      # POST (NL parse)
 │   │   ├── dashboard/route.ts      # GET (aggregated)
 │   │   ├── predictions/route.ts    # GET (?horizon=day|week)
 │   │   ├── insights/route.ts       # GET
@@ -179,19 +177,14 @@ src/
 │   ├── dates.ts                    # Timezone-aware date utilities
 │   ├── logger.ts                   # Logger: JSON lines in production, colored text in dev; adds request ID
 │   ├── rate-limit.ts               # In-memory rate limiter
-│   ├── unit-normalizer.ts          # Unit string normalization (50+ variations)
-│   ├── constants.ts                # Business types, known units, thresholds
+│   ├── constants.ts                # Prediction and Insight thresholds
 │   ├── env.ts                      # Environment variable validation
 │   ├── query-client.ts             # React Query defaults
 │   └── utils.ts                    # cn() utility (tailwind-merge)
 ├── prompts/
-│   ├── parser.ts                   # NL sales parser system prompt (versioned)
 │   ├── chat.ts                     # AI chat system prompt
 │   └── insights.ts                 # Insight generator system prompt
 ├── services/
-│   ├── sales-parser.ts             # Rule-based NL parser (fallback for typed Log/NL tab)
-│   ├── llm-sales-parser.ts         # Claude-powered NL parser (primary, with ambiguous detection)
-│   ├── product-matcher.ts          # Fuzzy matching (Levenshtein, substring)
 │   ├── prediction-engine.ts        # Demand prediction (moving avg + weekday + holidays)
 │   ├── insight-generator.ts        # LLM insights with template fallback
 │   ├── analytics.ts                # Trend calculations, period comparisons
@@ -385,14 +378,16 @@ Every API request produces one `request completed` log line with `method`, `path
 
 Two parsers with automatic fallback:
 
-**LLM Parser** (`services/llm-sales-parser.ts`) — Primary
+The parsers live in the API's `src/sales/` since #38 ([§5](#5-api-contracts), Sales parsing); `POST /sales/parse` runs them.
+
+**LLM Parser** (`llm-sales-parser.ts`) — Primary
 - Sends raw text + product list to Claude Haiku
 - System prompt instructs structured JSON extraction with exact unit strings
 - Handles conversational input ("about two dozen eggs", "maybe 30 kilos of beef")
 - Detects ambiguous quantities ("few", "some", "a couple") with clarification messages
 - Returns `ParsedItem[]` with `parseMethod: "llm"`, `status: "ok" | "ambiguous"`, optional `clarification`
 
-**Unit Normalization** (`lib/unit-normalizer.ts`)
+**Unit Normalization** (`normalizeUnit()` in `@freshcast/shared`)
 - Maps 50+ unit variations to consistent values (e.g., "Litre", "L", "liter" → "liters")
 - Applied to both LLM and rule-based parser output
 - Ensures consistent units stored in database regardless of input format
@@ -402,14 +397,14 @@ Two parsers with automatic fallback:
 - Users can log sales for any past date they missed
 - Selected date shown on the confirmation screen before saving
 
-**Rule-Based Parser** (`services/sales-parser.ts`) — Fallback for the typed Log/NL tab
+**Rule-Based Parser** (`rule-based-parser.ts`) — Fallback when Claude gives no usable reply
 - Tokenizes by commas and "and"
 - Extracts quantity (number), unit (word-boundary regex), product name (remainder)
 - Fuzzy matches against product catalog via `product-matcher.ts`
 - Handles: "a dozen" → 12, "half kg" → 0.5, duplicate merging
 - Unit regex uses word boundaries to avoid matching inside product names
 
-**Product Matcher** (`services/product-matcher.ts`)
+**Product Matcher** (`product-matcher.ts`)
 - Priority: exact → normalized (strip plural) → substring → Levenshtein (≤2) → unmatched
 
 ### 6.2 Prediction Engine (ADR-006, ADR-015)
@@ -566,7 +561,7 @@ Settings accessible from dashboard header (⚙ Settings link).
 - Passwords: bcrypt cost factor 12
 - Sessions: JWT via Auth.js (30-day expiry, the Auth.js default, renewed as it's used). The NestJS API verifies the same cookie (§4)
 - CSRF: Auth.js built-in
-- Rate limiting: in-memory sliding window on auth endpoints (signup 10/IP/hr, forgot-password 3/email/hr), AI chat (20/hr), and `/api/sales/parse` (30/hr) per Phase 23
+- Rate limiting: in-memory sliding window on auth endpoints (signup 10/IP/hr, forgot-password 3/email/hr), and AI chat (20/hr) per Phase 23. The API limits Sales parsing to 30/hr per Business (`@RateLimit("costly")`, #38)
 - Input validation: Zod schemas on all API inputs
 - Input sanitization: `sanitizeText()` in `@freshcast/shared` (`packages/shared/src/text.ts`) strips HTML tags from user-facing text (business name, Product names, a Sales entry's `rawInput`)
 - SQL injection: Prisma parameterized queries
