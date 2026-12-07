@@ -12,6 +12,26 @@ export function sanitizeText(input: string): string {
 }
 
 /**
+ * The units the rule-based sales parser finds in a Vendor's text, before
+ * `normalizeUnit()`. Moved from the Legacy API so the API's parser uses the
+ * same list (#38).
+ */
+export const KNOWN_UNITS = [
+  "kg",
+  "g",
+  "lbs",
+  "lb",
+  "liters",
+  "l",
+  "ml",
+  "gallons",
+  "pieces",
+  "pcs",
+  "dozen",
+  "units",
+] as const;
+
+/**
  * Normalize unit strings to a consistent format.
  * Handles variations from both LLM and rule-based parsers.
  */

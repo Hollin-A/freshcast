@@ -1,7 +1,6 @@
 import { matchProduct } from "./product-matcher";
-import { KNOWN_UNITS } from "@/lib/constants";
 import { normalizeUnit } from "@/lib/unit-normalizer";
-import type { ParsedItem } from "@freshcast/shared";
+import { KNOWN_UNITS, type ParsedItem } from "@freshcast/shared";
 
 type ProductRecord = {
   id: string;

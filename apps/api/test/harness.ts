@@ -1,9 +1,10 @@
-import { type INestApplication, Module, type Type } from "@nestjs/common";
+import { type DynamicModule, type INestApplication, Module, type Type } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { ConfigService } from "@nestjs/config";
 import { Test } from "@nestjs/testing";
 import { encode } from "@auth/core/jwt";
 import { LoggerModule, Logger as PinoLogger } from "nestjs-pino";
+import type { DestinationStream } from "pino";
 import type { Options } from "pino-http";
 import { AppModule } from "../src/app.module.js";
 import { Clock } from "../src/calendar/clock.js";
@@ -24,15 +25,18 @@ import { assertLocalDatabase, E2E_AUTH_SECRET, E2E_DATABASE_NAME } from "./env.j
  * The app's pino setup (same fields and redaction) at another level:
  * silent so test output stays readable. Set E2E_LOG=error (or warn, info,
  * debug) to see the app's logs when a test fails with an unexpected 500.
+ * With `logs`, the production setup writes to that stream instead, so a
+ * test can read the lines.
  */
-@Module({
-  imports: [
-    LoggerModule.forRoot({
-      pinoHttp: { ...(pinoParams("test").pinoHttp as Options), level: process.env.E2E_LOG ?? "silent" },
-    }),
-  ],
-})
-class E2eLoggingModule {}
+@Module({})
+class E2eLoggingModule {
+  static forStream(logs?: DestinationStream): DynamicModule {
+    const params = logs
+      ? pinoParams("production", logs)
+      : { pinoHttp: { ...(pinoParams("test").pinoHttp as Options), level: process.env.E2E_LOG ?? "silent" } };
+    return { module: E2eLoggingModule, imports: [LoggerModule.forRoot(params)] };
+  }
+}
 
 export interface E2eApp {
   app: INestApplication;
@@ -46,15 +50,18 @@ export interface E2eApp {
  * usually with a FixedClock the test moves; global time stays real.
  * `llm` replaces the Claude adapter; without it every LLM call gets an
  * empty FakeLlmAdapter, so no e2e test reaches Anthropic or Secrets Manager.
+ * `logs` receives the app's log lines as production writes them (JSON, one
+ * per line).
  */
 export async function createE2eApp({
   imports = [],
   clock,
   llm = new FakeLlmAdapter(),
-}: { imports?: Type[]; clock?: Clock; llm?: LlmAdapter } = {}): Promise<E2eApp> {
+  logs,
+}: { imports?: Type[]; clock?: Clock; llm?: LlmAdapter; logs?: DestinationStream } = {}): Promise<E2eApp> {
   let builder = Test.createTestingModule({ imports: [AppModule, ...imports] })
     .overrideModule(LoggingModule)
-    .useModule(E2eLoggingModule);
+    .useModule(E2eLoggingModule.forStream(logs));
   if (clock) builder = builder.overrideProvider(Clock).useValue(clock);
   builder = builder.overrideProvider(LlmAdapter).useValue(llm);
   const moduleRef = await builder.compile();

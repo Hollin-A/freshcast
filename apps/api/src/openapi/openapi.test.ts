@@ -9,6 +9,7 @@ import { HTTP_PIPELINE } from "../common/http-pipeline.js";
 import { PrismaService } from "../database/prisma.service.js";
 import { HealthController } from "../health/health.controller.js";
 import { SalesController } from "../sales/sales.controller.js";
+import { SalesParseService } from "../sales/sales-parse.service.js";
 import { SalesService } from "../sales/sales.service.js";
 import { setupOpenApi } from "./openapi.js";
 
@@ -47,6 +48,7 @@ describe("OpenAPI docs", () => {
         ...HTTP_PIPELINE,
         { provide: PrismaService, useValue: {} },
         { provide: SalesService, useValue: {} },
+        { provide: SalesParseService, useValue: {} },
         { provide: ConfigService, useValue: { get: () => undefined } },
       ],
     }).compile();
@@ -91,6 +93,13 @@ describe("OpenAPI docs", () => {
   it("documents the Sales CSV export as text/csv", () => {
     expect(spec.paths["/sales/export"].get.responses["200"].content).toHaveProperty("text/csv");
     expect(spec.paths["/sales/{id}"].delete.responses).toHaveProperty("204");
+  });
+
+  it("documents Sales parsing as a 200 action with its rate limit", () => {
+    const parse = spec.paths["/sales/parse"].post;
+    expect(ref(parse.responses["200"], "application/json")).toBe("#/components/schemas/ParseSalesResponseDto_Output");
+    expect(parse.responses).toHaveProperty("429");
+    expect(spec.components.schemas.ParseSalesResponseDto_Output.properties).toHaveProperty("parseMethod");
   });
 
   it("documents a Problem Details 500 on every route", () => {
