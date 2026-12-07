@@ -42,5 +42,10 @@ apps/web/src/**/*.stories.tsx
 apps/web/e2e/journeys/**
 apps/web/e2e/__screenshots__/**
 
+# Brand tokens and source SVGs (ADR-024). The package's package.json and
+# exports stay out, so a ui/ branch can't change how apps load the Brand.
+packages/brand/brand.css
+packages/brand/**/*.svg
+
 # Release notes for the UI change
 CHANGELOG.md
