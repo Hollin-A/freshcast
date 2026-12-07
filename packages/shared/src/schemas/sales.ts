@@ -11,8 +11,8 @@ const salesItemInputSchema = z.object({
 
 const salesItemsSchema = z.array(salesItemInputSchema).min(1).max(50);
 
-// POST /sales in the API, and the Legacy POST /api/sales. A `date` after
-// the Business's today is refused: 422 DATE_IN_FUTURE in the API.
+// POST /sales. A `date` after the Business's today is refused with
+// 422 DATE_IN_FUTURE.
 export const createSalesSchema = z.object({
   date: z.iso.date(),
   inputMethod: z.enum(INPUT_METHODS),

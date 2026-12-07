@@ -14,10 +14,3 @@ export type ApiSuccess<T, M extends Record<string, unknown> = Record<string, unk
   data: T;
   meta?: M;
 };
-
-// GET /api/sales pagination
-export type PaginationMeta = {
-  total: number;
-  limit: number;
-  offset: number;
-};

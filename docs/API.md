@@ -23,7 +23,6 @@ Every JSON route returns a standard envelope.
 **The response examples in this document show the value of `data`.** Where a response has `meta`, it's shown separately.
 
 Routes that don't return JSON are excluded from the envelope:
-- `GET /api/sales/export` returns a CSV file.
 - `GET /api/auth/verify-email` redirects.
 - `/api/auth/[...nextauth]` responses are controlled by Auth.js.
 
@@ -164,114 +163,7 @@ NextAuth.js catch-all handler. Manages sign-in, sign-out, and session callbacks.
 
 ## Sales
 
-> Since the #37 switch, the App's `/api/sales`, `/api/sales/export` and `/api/sales/:id` paths go to the API's `/sales` endpoints through the [migration switchboard](ARCHITECTURE.md#migration-switchboard); their contract is in the API's OpenAPI document (`/docs`). The list is `{ items, meta }` with `limit` at most 100, entries' `date` is `YYYY-MM-DD` with unset fields omitted, `DELETE` answers 204 with no body, and a date after the Business's today is `422 DATE_IN_FUTURE`. The API has no `GET /sales/:id`, so `GET /api/sales/[id]` below is no longer reachable; the App never called it. `POST /api/sales/parse` stays on the Legacy API until #38. The other Legacy routes below stay only for rollback until the delete step removes them.
-
-### `POST /api/sales`
-
-Records a new sales entry for the business.
-
-**Auth required:** Yes
-
-**Request body:**
-```json
-{
-  "date": "YYYY-MM-DD (must not be in the future)",
-  "inputMethod": "NATURAL_LANGUAGE | MANUAL",
-  "rawInput": "string (max 1000 chars, optional — used for NL entries)",
-  "items": [
-    {
-      "productId": "string",
-      "quantity": "number (positive)",
-      "unit": "string (optional)"
-    }
-  ]
-}
-```
-
-**Constraints:** 1–50 items per entry; all `productId` values must belong to the authenticated business.
-
-**Response `201`:** Created SalesEntry with nested items and product details
-
-**Error codes:** `UNAUTHORIZED` (401), `VALIDATION_ERROR` (400), `INTERNAL_ERROR` (500)
-
----
-
-### `GET /api/sales`
-
-Returns a paginated list of sales entries.
-
-**Auth required:** Yes
-
-**Query params:**
-| Param | Type | Default | Description |
-|-------|------|---------|-------------|
-| `limit` | number | `20` | Max 100 |
-| `offset` | number | `0` | Pagination offset |
-| `from` | ISO date | 30 days ago | Start of date range |
-| `to` | ISO date | today | End of date range |
-
-**Response `200`:** `data` is the array of entries; pagination is in `meta`.
-```json
-[ { "id": "string", "date": "2026-09-28", "inputMethod": "MANUAL", "items": [...] } ]
-```
-
-**`meta`:**
-```json
-{ "total": 42, "limit": 20, "offset": 0 }
-```
-
-Results ordered by date DESC, then createdAt DESC.
-
-**Error codes:** `UNAUTHORIZED` (401), `INTERNAL_ERROR` (500)
-
----
-
-### `GET /api/sales/[id]`
-
-Returns a single sales entry.
-
-**Auth required:** Yes
-
-**Response `200`:** Full SalesEntry with nested items and product details
-
-**Error codes:** `UNAUTHORIZED` (401), `NOT_FOUND` (404), `INTERNAL_ERROR` (500)
-
----
-
-### `DELETE /api/sales/[id]`
-
-Deletes a sales entry.
-
-**Auth required:** Yes
-
-**Response `200`:**
-```json
-{ "message": "Entry deleted" }
-```
-
-**Error codes:** `UNAUTHORIZED` (401), `NOT_FOUND` (404), `INTERNAL_ERROR` (500)
-
----
-
-### `GET /api/sales/export`
-
-Exports sales data as a CSV file.
-
-**Auth required:** Yes
-
-**Query params:**
-| Param | Type | Default | Description |
-|-------|------|---------|-------------|
-| `from` | ISO date | 30 days ago | Start of export range |
-| `to` | ISO date | today | End of export range |
-
-**Response:** CSV file download  
-**Headers:** `Content-Type: text/csv`, `Content-Disposition: attachment; filename="freshcast-sales-YYYY-MM-DD-to-YYYY-MM-DD.csv"`  
-**CSV columns:** Date, Time, Product, Quantity, Unit, Input Method
-
-**Error codes:** `UNAUTHORIZED` (401), `INTERNAL_ERROR` (500)
-
----
+> The App's `/api/sales`, `/api/sales/export` and `/api/sales/:id` paths go to the API's `/sales` endpoints through the [migration switchboard](ARCHITECTURE.md#migration-switchboard) (#37); their contract is in the API's OpenAPI document (`/docs`). Only `POST /api/sales/parse` is still a Legacy route, until #38.
 
 ### `POST /api/sales/parse`
 
