@@ -64,6 +64,9 @@ All notable changes to Freshcast are documented here.
 - The API now writes its startup logs when startup fails. Nest held them in a buffer that is only flushed once the server is listening, so a failed start, such as an unreachable database, exited without a log line.
 - The log in, sign up and forgot-password forms show the App's own "Please enter a valid email" message for a malformed address such as `owner@`, instead of the browser's validation tooltip. Invalid fields are marked with `aria-invalid` and linked to their message, so screen readers announce it.
 
+### Security
+- Dependency updates that close 258 of the 265 open Dependabot alerts, including all 25 critical: `next` 16.2.1 → 16.4.5, `next-auth` beta.30 → beta.32, `@auth/core` 0.41.0 → 0.41.3, `@vitest/browser` and `vitest` → 4.1.12, plus `@sentry/nextjs`, `next-intl` and `@anthropic-ai/sdk`. The lockfile was refreshed and deduped, so transitive packages (hono, fast-uri, brace-expansion, cross-spawn and others) move to patched versions within their ranges. `pnpm-workspace.yaml` adds an `overrides` floor for `effect`, which `@prisma/config` pins to a vulnerable range. Seven low and medium alerts remain on `glob`, `minimatch` and `esbuild`, whose fixes are major versions their parents don't accept yet.
+
 ## v1.2.0 — 2026-10-07 — Monorepo, API Foundations & Cost Controls
 
 This release prepares the codebase for a dedicated NestJS backend (ADR-020):
