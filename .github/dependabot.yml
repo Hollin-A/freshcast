@@ -1,0 +1,26 @@
+version: 2
+
+updates:
+  # The pnpm workspace has one lockfile at the root, so Dependabot runs from
+  # the root only. Updates opened per package directory change package.json
+  # without the lockfile and fail CI's frozen install.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Security updates only: 0 turns off routine version-update PRs, and
+    # security updates aren't counted against this limit.
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      # One PR for every security fix that is a minor or patch bump. Major
+      # bumps still get their own PR, since they may need code changes.
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
