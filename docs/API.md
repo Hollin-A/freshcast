@@ -164,6 +164,8 @@ NextAuth.js catch-all handler. Manages sign-in, sign-out, and session callbacks.
 
 ## Sales
 
+> Since the #37 switch, the App's `/api/sales`, `/api/sales/export` and `/api/sales/:id` paths go to the API's `/sales` endpoints through the [migration switchboard](ARCHITECTURE.md#migration-switchboard); their contract is in the API's OpenAPI document (`/docs`). The list is `{ items, meta }` with `limit` at most 100, entries' `date` is `YYYY-MM-DD` with unset fields omitted, `DELETE` answers 204 with no body, and a date after the Business's today is `422 DATE_IN_FUTURE`. The API has no `GET /sales/:id`, so `GET /api/sales/[id]` below is no longer reachable; the App never called it. `POST /api/sales/parse` stays on the Legacy API until #38. The other Legacy routes below stay only for rollback until the delete step removes them.
+
 ### `POST /api/sales`
 
 Records a new sales entry for the business.

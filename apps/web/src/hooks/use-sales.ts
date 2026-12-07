@@ -1,22 +1,14 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiFetch, apiFetchWithMeta } from "@/lib/api-client";
-import type { PaginationMeta, ParsedItem } from "@freshcast/shared";
+import { apiFetch, apiRequest } from "@/lib/api-client";
+import type { CreateSalesBody, Page, ParsedItem, SalesEntryResponse } from "@freshcast/shared";
 
-export type SalesEntry = {
-  id: string;
-  date: string;
-  inputMethod: string;
-  rawInput: string | null;
-  createdAt: string;
-  items: {
-    id: string;
-    quantity: number;
-    unit: string | null;
-    product: { id: string; name: string };
-  }[];
-};
+// List, save and delete go to the API's /sales (#37); parse is still the
+// Legacy API's until #38.
+
+/** A Sales entry as the API sends it: `date` is YYYY-MM-DD, unset fields are omitted. */
+export type SalesEntry = SalesEntryResponse;
 
 export function useSalesList(from?: string, to?: string) {
   return useQuery<{ entries: SalesEntry[]; total: number }>({
@@ -25,12 +17,10 @@ export function useSalesList(from?: string, to?: string) {
       const params = new URLSearchParams();
       if (from) params.set("from", from);
       if (to) params.set("to", to);
-      const { data, meta } = await apiFetchWithMeta<SalesEntry[], PaginationMeta>(
-        `/api/sales?${params}`,
-        undefined,
-        { fallbackMessage: "Failed to fetch sales" }
-      );
-      return { entries: data, total: meta.total };
+      const { items, meta } = await apiRequest<Page<SalesEntry>>(`/api/sales?${params}`, undefined, {
+        fallbackMessage: "Failed to fetch sales",
+      });
+      return { entries: items, total: meta.total };
     },
   });
 }
@@ -58,13 +48,9 @@ export function useParseSales() {
 export function useSaveSales() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: {
-      date: string;
-      inputMethod: "NATURAL_LANGUAGE" | "MANUAL";
-      rawInput?: string | null;
-      items: { productId: string; quantity: number; unit?: string | null }[];
-    }) => {
-      return apiFetch<SalesEntry>(
+    // A date after the Business's today is 422 DATE_IN_FUTURE; its message is the API's `detail`.
+    mutationFn: async (data: CreateSalesBody) => {
+      return apiRequest<SalesEntry>(
         "/api/sales",
         {
           method: "POST",
@@ -85,8 +71,9 @@ export function useDeleteSales() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      return apiFetch<{ message: string }>(
-        `/api/sales/${id}`,
+      // 204 with no body.
+      return apiRequest<void>(
+        `/api/sales/${encodeURIComponent(id)}`,
         { method: "DELETE" },
         { fallbackMessage: "Failed to delete entry" }
       );

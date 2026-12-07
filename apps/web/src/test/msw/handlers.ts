@@ -4,11 +4,13 @@ import {
   chatSchema,
   createBusinessBodySchema,
   createSalesSchema,
+  listSalesQuerySchema,
   parseSalesSchema,
   productInputSchema,
   productSchema,
   updateProductBodySchema,
   type BusinessResponse,
+  type Page,
   type ParsedItem,
 } from "@freshcast/shared";
 import type { ProductRecord } from "@/hooks/use-products";
@@ -17,7 +19,7 @@ import { fail, ok } from "./envelope";
 import { invalidBody, problem } from "./problem";
 import { onboarded } from "./fixtures/onboarded";
 import { session } from "./fixtures/session";
-import type { Scenario } from "./fixtures/types";
+import { FIXTURE_TODAY, type Scenario } from "./fixtures/types";
 
 // One handler per /api endpoint the App calls, in the Legacy envelope or,
 // for domains switched to the API, as plain resources and Problem Details.
@@ -110,47 +112,50 @@ export function createHandlers(scenario: Scenario = onboarded) {
       return HttpResponse.json<ProductRecord>({ ...toRecord(product), ...body.data });
     }),
 
-    // Sales
+    // Sales: list, save and delete are served by the API's /sales (#37).
     http.get("/api/sales", ({ request }) => {
-      const params = new URL(request.url).searchParams;
-      const from = params.get("from");
-      const to = params.get("to");
-      const limit = Math.min(Number(params.get("limit") ?? 30), 100);
-      const offset = Number(params.get("offset") ?? 0);
-      const matching = sales.filter((e) => {
-        const date = e.date.split("T")[0];
-        return (!from || date >= from) && (!to || date <= to);
-      });
-      return ok(matching.slice(offset, offset + limit), {
+      const query = listSalesQuerySchema.safeParse(
+        Object.fromEntries(new URL(request.url).searchParams),
+      );
+      if (!query.success) return invalidBody(query.error);
+      const { from, to, limit, offset } = query.data;
+      const matching = sales.filter(
+        (e) => (!from || e.date >= from) && (!to || e.date <= to),
+      );
+      return HttpResponse.json<Page<SalesEntry>>({
+        items: matching.slice(offset, offset + limit),
         meta: { total: matching.length, limit, offset },
       });
     }),
     http.post("/api/sales", async ({ request }) => {
       const body = await parseBody(request, createSalesSchema);
-      if (!body.success) return invalid(body.error);
+      if (!body.success) return invalidBody(body.error);
       const { date, inputMethod, rawInput, items } = body.data;
+      if (date > FIXTURE_TODAY) {
+        return problem(422, "DATE_IN_FUTURE", "The date can't be after today.");
+      }
       if (items.some((i) => !findProduct(i.productId))) {
-        return fail(400, "VALIDATION_ERROR", "One or more products do not belong to your business");
+        return problem(404, "NOT_FOUND", "Product not found");
       }
       const entry: SalesEntry = {
         id: "entry_new",
-        date: `${date}T00:00:00.000Z`,
+        date,
         inputMethod,
-        rawInput: rawInput ?? null,
+        ...(rawInput && { rawInput }),
         createdAt: `${date}T12:00:00.000Z`,
         items: items.map((i, n) => ({
           id: `item_new_${n}`,
           quantity: i.quantity,
-          unit: i.unit ?? null,
+          ...(i.unit && { unit: i.unit }),
           product: { id: i.productId, name: findProduct(i.productId)!.name },
         })),
       };
-      return ok(entry, { status: 201 });
+      return HttpResponse.json(entry, { status: 201 });
     }),
     http.delete("/api/sales/:id", ({ params }) =>
       sales.some((e) => e.id === params.id)
-        ? ok({ message: "Entry deleted" })
-        : fail(404, "NOT_FOUND", "Sales entry not found"),
+        ? new HttpResponse(null, { status: 204 })
+        : problem(404, "NOT_FOUND", "Sales entry not found"),
     ),
     // Matches each product named in the text; the real parser is covered by
     // the service tests.

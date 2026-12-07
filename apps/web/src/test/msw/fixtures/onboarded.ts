@@ -9,8 +9,8 @@ const products = [
   { id: "prod_chicken", name: "Whole chicken", isActive: true, avgPerDay: 5.3, trend: 12 },
   { id: "prod_sausage", name: "Sausages", defaultUnit: "kg", isActive: true, avgPerDay: 3.1, trend: 0 },
 ] satisfies Scenario["products"];
-// Unset fields are omitted in the API's Products, but sales and the dashboard
-// still come from the Legacy API, where a missing unit is null.
+// Unset fields are omitted in the API's Products and Sales entries, but the
+// dashboard still comes from the Legacy API, where a missing unit is null.
 
 // Fixed quantities per product for the last 14 days, oldest first.
 const DAILY: Record<string, number[]> = {
@@ -20,18 +20,17 @@ const DAILY: Record<string, number[]> = {
   prod_sausage: [3, 3, 2, 3, 4, 5, 2, 3, 3, 3, 2, 4, 4, 3],
 };
 
-const sales: SalesEntry[] = Array.from({ length: 14 }, (_, i) => {
+const sales: SalesEntry[] = Array.from({ length: 14 }, (_, i): SalesEntry => {
   const date = fixtureDate(i - 13);
   return {
     id: `entry_${date}`,
-    date: `${date}T00:00:00.000Z`,
+    date,
     inputMethod: "NATURAL_LANGUAGE",
-    rawInput: null,
     createdAt: `${date}T18:30:00.000Z`,
     items: products.map((p) => ({
       id: `item_${date}_${p.id}`,
       quantity: DAILY[p.id][i],
-      unit: p.defaultUnit ?? null,
+      ...(p.defaultUnit && { unit: p.defaultUnit }),
       product: { id: p.id, name: p.name },
     })),
   };
@@ -69,7 +68,7 @@ export const onboarded: Scenario = {
       date: FIXTURE_TODAY,
       totalItems: today.items.length,
       totalQuantity: sum(today.items.map((i) => i.quantity)),
-      items: today.items.map((i) => ({ product: i.product.name, quantity: i.quantity, unit: i.unit })),
+      items: today.items.map((i) => ({ product: i.product.name, quantity: i.quantity, unit: i.unit ?? null })),
     },
     weekSummary: {
       totalQuantity: sum(thisWeek),
