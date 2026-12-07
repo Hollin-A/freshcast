@@ -24,11 +24,12 @@ type ApiFetchOptions = {
   fallbackMessage?: string;
 };
 
-async function request<T, M extends Record<string, unknown>>(
+/** Calls a Legacy API route and returns the envelope's `data`. */
+export async function apiFetch<T>(
   url: string,
-  init: RequestInit | undefined,
-  options: ApiFetchOptions
-): Promise<ApiSuccess<T, M>> {
+  init?: RequestInit,
+  options: ApiFetchOptions = {}
+): Promise<T> {
   const res = await fetch(url, init);
   const body: unknown = await res.json().catch(() => null);
 
@@ -42,26 +43,7 @@ async function request<T, M extends Record<string, unknown>>(
     );
   }
 
-  return body as ApiSuccess<T, M>;
-}
-
-/** Calls a JSON API route and returns the envelope's `data`. */
-export async function apiFetch<T>(
-  url: string,
-  init?: RequestInit,
-  options: ApiFetchOptions = {}
-): Promise<T> {
-  return (await request<T, Record<string, unknown>>(url, init, options)).data;
-}
-
-/** Like `apiFetch`, but also returns the envelope's `meta` (e.g. pagination). */
-export async function apiFetchWithMeta<T, M extends Record<string, unknown>>(
-  url: string,
-  init?: RequestInit,
-  options: ApiFetchOptions = {}
-): Promise<{ data: T; meta: M }> {
-  const body = await request<T, M>(url, init, options);
-  return { data: body.data, meta: body.meta as M };
+  return (body as ApiSuccess<T>).data;
 }
 
 /**

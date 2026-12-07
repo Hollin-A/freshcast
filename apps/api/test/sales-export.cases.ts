@@ -1,10 +1,8 @@
 // Characterisation cases for the Sales CSV export (ADR-023 §2, #37).
 //
-// Two suites run them: the Legacy API's GET /api/sales/export
-// (apps/web/src/app/api/sales/export/__tests__/route.characterisation.test.ts)
-// and the API's GET /sales/export (test/sales.e2e-spec.ts). Both must give
-// `expected`. This file has no imports so both apps can load it. When the
-// Legacy route is deleted, its suite goes and this file stays.
+// The API's e2e suite (test/sales.e2e-spec.ts) runs them against GET
+// /sales/export. They were first checked against the Legacy API's
+// GET /api/sales/export, deleted in #37, so `expected` is the Legacy output.
 //
 // The Time column is `createdAt` in UTC, as the Legacy API gives on Lambda.
 // Showing the Business's time zone instead is #144. Recent ICU versions put

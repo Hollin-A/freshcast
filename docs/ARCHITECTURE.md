@@ -141,10 +141,7 @@ src/
 │   │   │   ├── send-verification/route.ts
 │   │   │   └── verify-email/route.ts
 │   │   ├── sales/
-│   │   │   ├── route.ts            # POST (create) + GET (list)
-│   │   │   ├── [id]/route.ts       # GET + DELETE
-│   │   │   ├── parse/route.ts      # POST (NL parse)
-│   │   │   └── export/route.ts     # GET (CSV download)
+│   │   │   └── parse/route.ts      # POST (NL parse)
 │   │   ├── dashboard/route.ts      # GET (aggregated)
 │   │   ├── predictions/route.ts    # GET (?horizon=day|week)
 │   │   ├── insights/route.ts       # GET
@@ -183,7 +180,6 @@ src/
 │   ├── logger.ts                   # Logger: JSON lines in production, colored text in dev; adds request ID
 │   ├── rate-limit.ts               # In-memory rate limiter
 │   ├── unit-normalizer.ts          # Unit string normalization (50+ variations)
-│   ├── sanitize.ts                 # Text input sanitization (XSS protection)
 │   ├── constants.ts                # Business types, known units, thresholds
 │   ├── env.ts                      # Environment variable validation
 │   ├── query-client.ts             # React Query defaults
@@ -571,7 +567,7 @@ Settings accessible from dashboard header (⚙ Settings link).
 - CSRF: Auth.js built-in
 - Rate limiting: in-memory sliding window on auth endpoints (signup 10/IP/hr, forgot-password 3/email/hr), AI chat (20/hr), and `/api/sales/parse` (30/hr) per Phase 23
 - Input validation: Zod schemas on all API inputs
-- Input sanitization: `apps/web/src/lib/sanitize.ts` strips control chars + clamps length on user-facing text (business name, product name)
+- Input sanitization: `sanitizeText()` in `@freshcast/shared` (`packages/shared/src/text.ts`) strips HTML tags from user-facing text (business name, Product names, a Sales entry's `rawInput`)
 - SQL injection: Prisma parameterized queries
 - XSS: React default escaping + sanitization above
 - Data isolation: every query scoped to `businessId` from session; in the API, enforced by the scoped Prisma client ([§4](#business-isolation-in-the-api), ADR-025)

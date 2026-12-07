@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { apiFetch, apiFetchWithMeta, apiRequest, ApiRequestError } from "../api-client";
+import { apiFetch, apiRequest, ApiRequestError } from "../api-client";
 
 function mockFetch(status: number, body: unknown, asJson = true) {
   const fetchMock = vi.fn().mockResolvedValue({
@@ -54,16 +54,6 @@ describe("apiFetch", () => {
     const err = await apiFetch("/api/chat").catch((e) => e);
     expect(err).toBeInstanceOf(ApiRequestError);
     expect(err).toMatchObject({ status: 502, message: "Request failed (502)" });
-  });
-});
-
-describe("apiFetchWithMeta", () => {
-  it("returns data and meta", async () => {
-    mockFetch(200, { data: [{ id: "s1" }], meta: { total: 1, limit: 50, offset: 0 } });
-    await expect(apiFetchWithMeta("/api/sales")).resolves.toEqual({
-      data: [{ id: "s1" }],
-      meta: { total: 1, limit: 50, offset: 0 },
-    });
   });
 });
 

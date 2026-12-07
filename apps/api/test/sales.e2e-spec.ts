@@ -10,8 +10,8 @@ import { EXPORT_CASES, normaliseSpaces } from "./sales-export.cases.js";
 
 // GET /sales, POST /sales, DELETE /sales/:id and GET /sales/export (#37):
 // the ADR-023 contract, validation, isolation from another Business, and
-// the Legacy API's defaults and CSV (characterisation cases shared with
-// apps/web).
+// the Legacy API's defaults and CSV (characterisation cases in
+// sales-export.cases.ts).
 
 /** 00:30 on 2026-11-22 in Melbourne (alpha), still the 21st in UTC and in Perth (beta). */
 const NOW = "2026-11-21T13:30:00.000Z";
