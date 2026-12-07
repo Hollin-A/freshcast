@@ -163,7 +163,7 @@ NextAuth.js catch-all handler. Manages sign-in, sign-out, and session callbacks.
 
 ## Sales
 
-> The App's `/api/sales`, `/api/sales/export` and `/api/sales/:id` paths go to the API's `/sales` endpoints through the [migration switchboard](ARCHITECTURE.md#migration-switchboard) (#37); their contract is in the API's OpenAPI document (`/docs`). Only `POST /api/sales/parse` is still a Legacy route. The API's `POST /sales/parse` replaces it at the #38 switch, with the same body and fields, unwrapped.
+> Every App `/api/sales` path, `parse` included, goes to the API's `/sales` endpoints through the [migration switchboard](ARCHITECTURE.md#migration-switchboard) (#37, #38); their contract is in the API's OpenAPI document (`/docs`). `POST /sales/parse` takes the same body and returns the same fields without the `{ data }` envelope, and its errors are Problem Details. The Legacy route below is no longer reached, and #38's delete step removes it.
 
 ### `POST /api/sales/parse`
 

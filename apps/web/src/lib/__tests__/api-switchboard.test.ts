@@ -52,32 +52,31 @@ describe("apiRewrites", () => {
     });
   });
 
-  // Matched with Next's own rewrite matcher, so the regex in the :id entry
-  // is checked as Next reads it.
-  describe("sales (#37)", () => {
+  // Matched with Next's own rewrite matcher, so each source is checked as
+  // Next reads it.
+  describe("sales (#37, #38)", () => {
     const rewrites = apiRewrites("https://api.freshcast.site");
     const destinationOf = (path: string) => {
       for (const { source, destination } of rewrites) {
         const params = getPathMatch(source)(path);
-        if (params) return destination.replace(/:(\w+)/g, (_, name: string) => String(params[name]));
+        if (!params) continue;
+        // `/:path*` takes the matched segments, or nothing when none matched.
+        return destination.replace(/\/:(\w+)\*?/g, (_, name: string) => {
+          const value = params[name];
+          const segments = Array.isArray(value) ? value : value === undefined ? [] : [String(value)];
+          return segments.length ? `/${segments.join("/")}` : "";
+        });
       }
       return undefined;
     };
 
-    it("sends /api/sales to the API's /sales", () => {
-      expect(destinationOf("/api/sales")).toBe("https://api.freshcast.site/sales");
-    });
-
-    it("sends /api/sales/export to the API's /sales/export", () => {
-      expect(destinationOf("/api/sales/export")).toBe("https://api.freshcast.site/sales/export");
-    });
-
-    it("sends /api/sales/:id to the API's /sales/:id", () => {
-      expect(destinationOf("/api/sales/entry_1")).toBe("https://api.freshcast.site/sales/entry_1");
-    });
-
-    it("keeps /api/sales/parse on the Legacy API until #38", () => {
-      expect(destinationOf("/api/sales/parse")).toBeUndefined();
+    it.each([
+      ["/api/sales", "/sales"],
+      ["/api/sales/export", "/sales/export"],
+      ["/api/sales/entry_1", "/sales/entry_1"],
+      ["/api/sales/parse", "/sales/parse"],
+    ])("sends %s to the API's %s", (path, apiPath) => {
+      expect(destinationOf(path)).toBe(`https://api.freshcast.site${apiPath}`);
     });
   });
 });

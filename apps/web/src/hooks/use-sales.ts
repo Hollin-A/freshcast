@@ -1,11 +1,11 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiFetch, apiRequest } from "@/lib/api-client";
-import type { CreateSalesBody, Page, ParsedItem, SalesEntryResponse } from "@freshcast/shared";
+import { apiRequest } from "@/lib/api-client";
+import type { CreateSalesBody, Page, ParseSalesResponse, SalesEntryResponse } from "@freshcast/shared";
 
-// List, save and delete go to the API's /sales (#37); parse is still the
-// Legacy API's until #38.
+// Every call goes to the API's /sales through the switchboard: list, save
+// and delete since #37, parse since #38.
 
 /** A Sales entry as the API sends it: `date` is YYYY-MM-DD, unset fields are omitted. */
 export type SalesEntry = SalesEntryResponse;
@@ -26,13 +26,9 @@ export function useSalesList(from?: string, to?: string) {
 }
 
 export function useParseSales() {
-  return useMutation<
-    { parsed: ParsedItem[]; unmatched: string[] },
-    Error,
-    string
-  >({
-    mutationFn: async (text: string) => {
-      return apiFetch<{ parsed: ParsedItem[]; unmatched: string[] }>(
+  return useMutation<ParseSalesResponse, Error, string>({
+    mutationFn: (text: string) =>
+      apiRequest<ParseSalesResponse>(
         "/api/sales/parse",
         {
           method: "POST",
@@ -40,8 +36,7 @@ export function useParseSales() {
           body: JSON.stringify({ text }),
         },
         { fallbackMessage: "Failed to parse input" }
-      );
-    },
+      ),
   });
 }
 

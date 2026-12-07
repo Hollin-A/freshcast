@@ -11,6 +11,7 @@ import {
   updateProductBodySchema,
   type BusinessResponse,
   type Page,
+  type ParseSalesResponse,
   type ParsedItem,
 } from "@freshcast/shared";
 import type { ProductRecord } from "@/hooks/use-products";
@@ -161,7 +162,7 @@ export function createHandlers(scenario: Scenario = onboarded) {
     // the service tests.
     http.post("/api/sales/parse", async ({ request }) => {
       const body = await parseBody(request, parseSalesSchema);
-      if (!body.success) return invalid(body.error);
+      if (!body.success) return invalidBody(body.error);
       const text = body.data.text.toLowerCase();
       const parsed: ParsedItem[] = products
         .filter((p) => text.includes(p.name.toLowerCase()))
@@ -174,7 +175,7 @@ export function createHandlers(scenario: Scenario = onboarded) {
           matched: true,
           status: "ok",
         }));
-      return ok({ parsed, unmatched: [], parseMethod: "rule-based" });
+      return HttpResponse.json<ParseSalesResponse>({ parsed, unmatched: [], parseMethod: "rule-based" });
     }),
 
     // Chat

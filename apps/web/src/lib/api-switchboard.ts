@@ -23,13 +23,12 @@ export const API_SWITCHBOARD = [
   // #36: DELETE /me. The Legacy route is deleted, so rollback reverts
   // that deletion with this entry.
   { source: "/api/account", destination: "/me" },
-  // #37: GET and POST /sales, GET /sales/export, DELETE /sales/:id. Three
-  // exact entries, not /api/sales/:path*, so /api/sales/parse stays on the
-  // Legacy API until #38. The Legacy routes are deleted, so rollback
-  // reverts that deletion with these entries.
-  { source: "/api/sales", destination: "/sales" },
-  { source: "/api/sales/export", destination: "/sales/export" },
-  { source: "/api/sales/:id((?!parse$)[^/]+)", destination: "/sales/:id" },
+  // #37 and #38: GET and POST /sales, GET /sales/export, DELETE
+  // /sales/:id and POST /sales/parse. The Legacy routes are deleted except
+  // parse, so rollback reverts those deletions with this entry; until #38's
+  // delete step, rolling back parse alone means putting back #37's three
+  // exact entries, which skip /api/sales/parse.
+  { source: "/api/sales/:path*", destination: "/sales/:path*" },
 ] as const;
 
 /** Where `pnpm dev` runs the API (`PORT` default in apps/api). */
