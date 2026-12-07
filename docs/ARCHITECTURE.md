@@ -70,6 +70,7 @@ freshcast/
 │       ├── test/                # e2e tests against a throwaway Postgres (docs/TESTING.md)
 │       └── Dockerfile           # production image, built from the repo root (§12.4)
 ├── packages/
+│   ├── brand/                   # @freshcast/brand: brand.css, the Brand's tokens for the App and Landing site (ADR-024)
 │   ├── db/                      # @freshcast/db: Prisma schema, migrations, seed, createPrismaClient()
 │   │   ├── prisma/              # schema.prisma, migrations/, seed.ts
 │   │   └── src/                 # client factory + generated client (gitignored)
@@ -157,7 +158,7 @@ src/
 │   ├── not-found.tsx
 │   ├── layout.tsx                  # Root layout (providers, fonts, i18n)
 │   ├── page.tsx                    # Redirect to /dashboard
-│   └── globals.css                 # Tailwind + theme variables
+│   └── globals.css                 # Tailwind, shadcn and base styles; imports @freshcast/brand
 ├── components/
 │   ├── ui/                         # shadcn/ui (button, card, input, password-input, etc.)
 │   ├── shared/

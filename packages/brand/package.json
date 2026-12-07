@@ -1,0 +1,9 @@
+{
+  "name": "@freshcast/brand",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Brand's tokens, shared by the App and the Landing site (ADR-024)",
+  "exports": {
+    "./brand.css": "./brand.css"
+  }
+}

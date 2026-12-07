@@ -11,7 +11,7 @@ This is Next.js 16, and its APIs, conventions and file layout differ from your t
 - Legacy API routes return the `{ data }` / `{ error }` envelope through `ok()` and `errorResponse()` in `src/lib/api-helpers.ts`, and scope every query to the Business from `getBusinessId()` (ADR-008).
 - A migration slice switches a domain to the API by adding entries to `src/lib/api-switchboard.ts`, and makes them public in `src/proxy.ts` only if the API route is `@Public()` ([Architecture §5](../../docs/ARCHITECTURE.md#migration-switchboard)).
 - User-facing strings live in `src/messages/en.json` (next-intl).
-- Colours come from the semantic tokens in `src/app/globals.css`, so both Appearances render.
+- Colours come from the semantic tokens in `packages/brand/brand.css` (ADR-024), so both Appearances render. `src/app/globals.css` imports it and keeps only Tailwind, the shadcn import and `@layer base`.
 - Keep the post-build `scripts/materialize-next-aliases.mjs` step; Amplify needs it ([Architecture §11.3](../../docs/ARCHITECTURE.md#113-aws-amplify-production)).
 
 ## Tests
