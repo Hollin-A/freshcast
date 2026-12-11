@@ -217,6 +217,8 @@ jobs:
           path: |
             apps/web/e2e/.report
             apps/web/e2e/.results
+          # Both folders start with a dot, which v4 skips by default.
+          include-hidden-files: true
           retention-days: 7
 
   # HTTP-level tests of the NestJS API (apps/api/test) against a throwaway
