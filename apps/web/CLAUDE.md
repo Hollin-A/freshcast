@@ -14,6 +14,8 @@ This is Next.js 16, and its APIs, conventions and file layout differ from your t
 - Colours come from the semantic tokens in `packages/brand/brand.css` (ADR-024), so both Appearances render. `src/app/globals.css` imports it and keeps only Tailwind, the shadcn import and `@layer base`.
 - Type and radius come from the Brand's scales too: sizes such as `text-body-md` or `text-title-lg` rather than `text-[15px]`, and Figma's radius steps (`rounded-xxs`, `-xs`, `-sm`, `-md`, `-lg`, `-2xl`, `-4xl`, `-round`, plus `rounded-full`). There is no `rounded-xl` or `rounded-3xl`, and no serif or mono family. A tinted surface uses its solid role (`bg-surface-success`), never an opacity suffix on a full-strength colour.
 - Tokens use Figma's role names (`bg-surface-container-layer-1`, `text-text-body`, `border-border-primary`), never shadcn's (`bg-card`, `text-muted-foreground`, `border-border`). Pick the role by what the utility paints: `bg-button-surface-primary` for a button, `text-text-action` for an action's text. A component added with `npx shadcn add` has its colour classes rewritten to Figma roles as it's added.
+- Icons come from `@tabler/icons-react`, the set Figma uses, at the sizes the component sets (`[&_svg]` selectors in `components/ui`). An icon next to text is `aria-hidden`; an icon-only control gets an `aria-label` (`IconButton` requires one).
+- Controls show focus with `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus` (ADR-024 §5), never a ring.
 - Keep the post-build `scripts/materialize-next-aliases.mjs` step; Amplify needs it ([Architecture §11.3](../../docs/ARCHITECTURE.md#113-aws-amplify-production)).
 
 ## Tests
