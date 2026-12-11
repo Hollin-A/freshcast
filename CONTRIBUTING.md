@@ -114,7 +114,7 @@ The `infra` package holds the API's AWS infrastructure as CDK code. See [Infrast
 
 ### API image
 
-The API's production image is built from the repo root ([Architecture §12.4](docs/ARCHITECTURE.md#124-api-image)). To build it and run it against the e2e Postgres:
+The API's production image is built from the repo root ([Architecture §11.4](docs/ARCHITECTURE.md#114-the-api-in-aws)). To build it and run it against the e2e Postgres:
 
 ```bash
 docker build -f apps/api/Dockerfile -t freshcast-api .
@@ -152,7 +152,7 @@ Schema changes go through Prisma migrations. Don't use `prisma db push` against 
 
 ## Infrastructure (AWS CDK)
 
-The API's AWS resources are defined in `infra/` and change only through pull requests ([Architecture §12](docs/ARCHITECTURE.md#12-infrastructure)). Don't create or edit them in the console.
+The API's AWS resources are defined in `infra/` and change only through pull requests ([Architecture §11.4](docs/ARCHITECTURE.md#114-the-api-in-aws)). Don't create or edit them in the console.
 
 ### AWS access on your machine
 
@@ -175,7 +175,7 @@ pnpm --filter @freshcast/infra diff --profile freshcast          # compare with 
 - **CI:** a pull request that touches `infra/`, `packages/*`, dependencies, Turborepo or CI config, or any file outside the known areas, runs `cdk synth` and shows the same diff in its `infra-diff` job (log and job summary). Read it before you merge. Pull requests from forks skip the job, because GitHub gives them no OIDC token.
 - **New lookups:** if a change adds a lookup (`fromLookup`), run `pnpm --filter @freshcast/infra synth --profile freshcast` once and commit the updated `infra/cdk.context.json`. CI synthesizes before it signs in to AWS, so a missing entry fails the job.
 - **Validation:** cdk-nag and CDK's CloudFormation validation fail synth on any violation. Fix the finding, or acknowledge it on the construct it applies to with `Validations.of(construct).acknowledge({ id, reason })`.
-- **Deploys:** a push to `main` that changes the API, `packages/*`, `infra/`, dependencies or `ci.yml` deploys `FreshcastApi` through CI's `deploy-api` job ([Architecture §12.3](docs/ARCHITECTURE.md#123-ci-access)). It pushes the image, tags it `production-<sha>`, runs `cdk deploy FreshcastApi`, and fails unless `/health/live` reports the new commit and `/health/ready` returns 200. It deploys only while its commit is still the tip of `main`, so a slow run for an older push can't overwrite a newer deploy. To redeploy the tip, re-run the job; to roll back, revert on `main`.
+- **Deploys:** a push to `main` that changes the API, `packages/*`, `infra/`, dependencies or `ci.yml` deploys `FreshcastApi` through CI's `deploy-api` job ([Architecture §11.4](docs/ARCHITECTURE.md#114-the-api-in-aws)). It pushes the image, tags it `production-<sha>`, runs `cdk deploy FreshcastApi`, and fails unless `/health/live` reports the new commit and `/health/ready` returns 200. It deploys only while its commit is still the tip of `main`, so a slow run for an older push can't overwrite a newer deploy. To redeploy the tip, re-run the job; to roll back, revert on `main`.
 - **Stacks deployed by hand:** CI never deploys `FreshcastAccount` (it holds the roles CI signs in with) or `FreshcastShared` (the image repository). After a pull request that changes them merges, deploy them by hand, and only with the owner's go-ahead.
 - **Database migrations** are not part of the deploy. Apply an additive migration by hand before the code that needs it merges, and remove old columns in a later change (expand → switch → delete), because the Legacy API and the API share the database.
 - **Deploying the API by hand** (break-glass, when CI can't): tag the image `production-<sha>` first. The ECR lifecycle rule protects only images with that tag, so an image without it expires after 10 more pushes, and ECS then can't start a replacement task.
@@ -211,7 +211,7 @@ pnpm --filter @freshcast/infra diff --profile freshcast          # compare with 
    ```
 5. Set the stack's outputs as repository variables in GitHub (Settings → Secrets and variables → Actions → Variables): `CdkDiffRoleArn` as `AWS_CDK_DIFF_ROLE_ARN`, and `ApiDeployRoleArn` as `AWS_DEPLOY_ROLE_ARN`. The `deploy-api` job is skipped while `AWS_DEPLOY_ROLE_ARN` is unset. Once the variable and the `production` environment (step 6) exist, open the latest `main` run and choose **Re-run all jobs**: `deploy-api` shows as skipped, not failed, so **Re-run failed jobs** doesn't pick it up.
 6. Create the `production` environment in GitHub (Settings → Environments) and set its deployment branches to `main` only. The deploy role trusts only tokens for that environment, so this rule is what keeps other branches from deploying.
-7. Create the API's secrets in Secrets Manager, as plain strings with no trailing newline. CDK never creates them, and references each by its complete ARN ([Architecture §12.5](docs/ARCHITECTURE.md#125-api-service)):
+7. Create the API's secrets in Secrets Manager, as plain strings with no trailing newline. CDK never creates them, and references each by its complete ARN (see the comment on `apiEnvironments` in `infra/lib/config.ts`):
    - `freshcast/database-url`: the production Neon pooled connection string, ending in `?sslmode=require` (read by ECS at task start)
    - `freshcast/auth-secret`: the same value as the App's `AUTH_SECRET` (read by ECS at task start)
    - `freshcast/anthropic-api-key`: the Claude API key (read by the API itself)

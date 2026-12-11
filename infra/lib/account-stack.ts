@@ -102,7 +102,7 @@ export class AccountStack extends Stack {
    * `cdk deploy` works through the CDK bootstrap's roles, so CloudFormation
    * makes the changes with the bootstrap execution role, which has
    * AdministratorAccess by default. The control is who can merge to `main`
-   * (ARCHITECTURE §12.3); narrowing that policy is #176. Nothing in IAM
+   * (ARCHITECTURE §11.2); narrowing that policy is #176. Nothing in IAM
    * limits the role to FreshcastApi: the workflow names that stack, and
    * FreshcastAccount and FreshcastShared stay deployed by hand.
    */
