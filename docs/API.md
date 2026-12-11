@@ -1,46 +1,16 @@
-# Freshcast API Documentation
+# Freshcast Legacy API Reference
 
-> **This document describes the Legacy API**, the Next.js route handlers in `apps/web/src/app/api`. They are being replaced by the NestJS API, which follows the conventions in [ADR-023](adr/023-api-contract-owned-by-nestjs.md) and is documented by its OpenAPI document as endpoints ship. A route stays documented here until its Legacy handler is deleted. The `/api/*` paths the App already forwards to the API are listed in the migration switchboard ([Architecture §5](ARCHITECTURE.md#migration-switchboard)).
+> **This document describes the Legacy API**, the Next.js route handlers in `apps/web/src/app/api` that haven't moved to the NestJS API yet. The API's own contract is its OpenAPI document (`/docs`). A route's entry is deleted with its Legacy handler, and this file with the last one. The `/api/*` paths the App already forwards to the API are in the [migration switchboard](ARCHITECTURE.md#migration-switchboard).
 
-All API routes are prefixed with `/api`. Authenticated routes require a valid JWT session (via NextAuth.js).
-
-## Response format
-
-Every JSON route returns a standard envelope.
-
-**Success:** the payload is in `data`. List endpoints may add `meta` (for example, pagination).
-
-```json
-{ "data": { }, "meta": { } }
-```
-
-**Error:**
-
-```json
-{ "error": { "code": "ERROR_CODE", "message": "Human-readable message", "details": {} } }
-```
-
-**The response examples in this document show the value of `data`.** Where a response has `meta`, it's shown separately.
-
-Routes that don't return JSON are excluded from the envelope:
-- `GET /api/auth/verify-email` redirects.
-- `/api/auth/[...nextauth]` responses are controlled by Auth.js.
-
-The client helper `apiFetch` (`apps/web/src/lib/api-client.ts`) unwraps `data` and throws `ApiRequestError` (with `status`, `code` and `details`) for error responses.
-
----
+All routes are prefixed with `/api`, need a valid Auth.js session unless noted, and return the Legacy envelope described in [Architecture §5](ARCHITECTURE.md#conventions): `{ data, meta? }` on success, `{ error: { code, message, details? } }` on failure. **The response examples below show the value of `data`**; where a response has `meta`, it's shown separately. `GET /api/auth/verify-email` (a redirect) and `/api/auth/[...nextauth]` (controlled by Auth.js) don't use the envelope. Data models are in `packages/db/prisma/schema.prisma`.
 
 ## Table of Contents
 
-- [Response format](#response-format)
 - [Authentication](#authentication)
-- [Sales](#sales)
 - [Analytics & Insights](#analytics--insights)
 - [AI Chat](#ai-chat)
 - [Email (Cron)](#email-cron)
 - [Demo Data](#demo-data)
-- [Data Models](#data-models)
-- [Security Notes](#security-notes)
 
 ---
 
@@ -158,12 +128,6 @@ NextAuth.js catch-all handler. Manages sign-in, sign-out, and session callbacks.
 - **Strategy:** JWT
 - **Provider:** Credentials (email + bcrypt password)
 - **Session shape:** `{ user: { id, email, name } }`
-
----
-
-## Sales
-
-> Every App `/api/sales` path goes to the API's `/sales` endpoints through the [migration switchboard](ARCHITECTURE.md#migration-switchboard) (#37, #38): the list, save, delete, CSV export and Natural language parsing (`POST /sales/parse`). Their contract is in the API's OpenAPI document (`/docs`). The Legacy Sales routes are deleted.
 
 ---
 
@@ -337,110 +301,3 @@ Populates the account with 14 days of realistic sample sales data. Only availabl
 **Sample data includes:** Eggs, Minced beef, Chicken breast, Milk, Bread — with day-of-week multipliers and random variation.
 
 **Error codes:** `UNAUTHORIZED` (401), `CONFLICT` (409 — sales data already exists), `INTERNAL_ERROR` (500)
-
----
-
-## Data Models
-
-### User
-| Field | Type | Notes |
-|-------|------|-------|
-| `id` | string | CUID |
-| `email` | string | Unique |
-| `emailVerified` | datetime? | Null until verified via `GET /api/auth/verify-email` |
-| `passwordHash` | string? | bcrypt, 12 rounds. Nullable to support OAuth providers in future. |
-| `name` | string? | |
-| `image` | string? | Reserved for future avatar support |
-| `isDemo` | boolean | `true` for the seeded demo account; demo accounts are undeletable and password-immutable (see Phase 23) |
-| `createdAt` | datetime | |
-| `updatedAt` | datetime | |
-
-### Business
-| Field | Type | Notes |
-|-------|------|-------|
-| `id` | string | CUID |
-| `name` | string | |
-| `type` | enum | See business types below |
-| `locale` | string | e.g. `"en"`, default `"en"` |
-| `timezone` | string | IANA timezone, default `"UTC"`, validated server-side via `Intl.DateTimeFormat` |
-| `region` | string | Default `"AU-VIC"`. Drives holiday-aware predictions (`apps/web/src/data/holidays.ts`). |
-| `weeklyEmailEnabled` | boolean | Default `false`. No endpoint sets it since the Legacy `PATCH /api/business` was removed (#36). Drives `POST /api/email/weekly-summary` recipient list. |
-| `onboarded` | boolean | Default `false`; set to `true` when onboarding completes |
-| `userId` | string | Unique FK → User (one business per user) |
-| `createdAt` | datetime | |
-| `updatedAt` | datetime | |
-
-**Business types:** `RETAIL_VENDOR`, `BUTCHER`, `PRODUCE_SELLER`, `MARKET_STALL`, `GROCERY`, `CAFE`, `TAKEAWAY`, `OTHER`
-
-### Product
-| Field | Type | Notes |
-|-------|------|-------|
-| `id` | string | CUID |
-| `name` | string | Unique per business |
-| `defaultUnit` | string? | e.g. `"kg"`, `"units"` |
-| `isActive` | boolean | |
-| `businessId` | string | FK → Business |
-
-### SalesEntry
-| Field | Type | Notes |
-|-------|------|-------|
-| `id` | string | CUID |
-| `date` | date | Local business date (`@db.Date`, no time component) |
-| `inputMethod` | enum | `NATURAL_LANGUAGE \| MANUAL` |
-| `rawInput` | string? | Original NL text — kept for audit |
-| `businessId` | string | FK → Business |
-| `createdAt` | datetime | |
-| `updatedAt` | datetime | |
-
-Note: there is intentionally **no** unique constraint on `(businessId, date)` — businesses log multiple entries per day (morning + afternoon, etc.) per ADR-014.
-
-### SalesItem
-| Field | Type | Notes |
-|-------|------|-------|
-| `id` | string | CUID |
-| `quantity` | float | Positive |
-| `unit` | string? | |
-| `salesEntryId` | string | FK → SalesEntry |
-| `productId` | string | FK → Product |
-
-### DailyInsight
-| Field | Type | Notes |
-|-------|------|-------|
-| `id` | string | CUID |
-| `date` | date | |
-| `type` | enum | `TREND \| COMPARISON \| TOP_PRODUCTS \| SUMMARY` |
-| `content` | string | Insight text shown on the dashboard |
-| `metadata` | JSON? | Supporting data (e.g. percentage change, product references) |
-| `generationMethod` | string | `"template"` or `"llm"` — tracks whether the LLM or the template fallback produced the row. Default `"template"`. |
-| `businessId` | string | FK → Business |
-| `createdAt` | datetime | |
-
-Indexed on `(businessId, date)`; uniquely constrained on `(businessId, date, type)` to prevent duplicate inserts on concurrent requests.
-
-### DemandForecast
-| Field | Type | Notes |
-|-------|------|-------|
-| `id` | string | CUID |
-| `forecastDate` | date | |
-| `predictedQuantity` | float | |
-| `confidence` | float | 0–1 |
-| `generatedAt` | datetime | |
-| `businessId` | string | FK → Business |
-| `productId` | string | FK → Product |
-
-Indexed on `(businessId, forecastDate)`; uniquely constrained on `(businessId, productId, forecastDate)`.
-
----
-
-## Security Notes
-
-| Concern | Implementation |
-|---------|----------------|
-| Authentication | JWT via NextAuth.js; all protected routes call `auth()` |
-| Password storage | bcrypt (12 salt rounds) |
-| Data isolation | Every route resolves `businessId` from the session and verifies ownership |
-| Email verification | Tokens expire after 24 hours; deleted on use |
-| Password reset | Tokens expire after 1 hour; all reset tokens cleared atomically on use |
-| Rate limiting | In-memory sliding window — signup (10/hr/IP), password reset (3/hr/email) |
-| Email enumeration | `forgot-password` always returns the same success message |
-| Cascade deletes | Business deletion cascades to all child records via Prisma schema |

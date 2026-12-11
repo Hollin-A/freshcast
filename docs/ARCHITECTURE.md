@@ -2,237 +2,41 @@
 
 ## 1. Document Overview
 
-This is the canonical technical reference for Freshcast: system architecture, data model, core service algorithms, frontend structure, security, and operational concerns. Endpoint-level request/response contracts live in the [API Reference](./API.md); the decisions behind the architecture are recorded in the [Architecture Decision Records](./adr/README.md).
+How Freshcast fits together as it is today: the system's shape, the conventions every endpoint and query follows, the service algorithms, security and deployment. It records what the code can't say on its own. Endpoint contracts are in the API's OpenAPI document (`/docs`), the remaining Legacy routes in the [Legacy API reference](./API.md), the reasons behind decisions in the [ADRs](./adr/README.md), and step-by-step procedures in [CONTRIBUTING](../CONTRIBUTING.md).
 
 ---
 
 ## 2. System Architecture
 
-### 2.1 High-Level Architecture
-
 ```
-┌──────────────────────────────────────────────────────────┐
-│ Client (Browser / PWA)                                   │
-│ Next.js App Router · React 19 · Tailwind v4 · shadcn/ui  │
-│ Forms validate with @freshcast/shared (Zod)              │
-└──────────────────────────────────────────────────────────┘
-                              │ HTTPS · freshcast.site
-                              ▼
-┌──────────────────────────────────────────────────────────┐
-│ apps/web: Next.js SSR on AWS Amplify                     │
-│                                                          │
-│ proxy.ts        session check · request IDs              │
-│ App Router      pages (SSR/RSC)                          │
-│ API routes      REST, { data } / { error } envelope,     │
-│                 withRequestLogging (JSON logs)           │
-│ Auth.js v5      credentials, JWT sessions                │
-│ Services        parsers · analytics · predictions ·      │
-│                 insights · chat context · weekly email   │
-│                                                          │
-│ @freshcast/shared   Zod schemas, API types, constants    │
-│ @freshcast/db       createPrismaClient() (Prisma + pg)   │
-└──────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌──────────────────────────────────────────────────────────┐
-│ PostgreSQL (Neon, serverless)                            │
-└──────────────────────────────────────────────────────────┘
-
-┌──────────────────────────────────────────────────────────┐
-│ Claude API (Anthropic Haiku 4.5)                         │
-│ Insights · NL parsing · chat                             │
-│ Fallbacks: templates (insights), rule-based (NL)         │
-└──────────────────────────────────────────────────────────┘
-
-┌──────────────────────────────────────────────────────────┐
-│ AWS                                                      │
-│ SES: auth emails (Resend fallback)                       │
-│ Secrets Manager: Anthropic, Resend, cron secret          │
-│ CloudWatch: request and application logs                 │
-│ Weekly summary scheduling: paused, rebuild in #42        │
-└──────────────────────────────────────────────────────────┘
+Browser (PWA) ── HTTPS ──▶ apps/web: Next.js SSR on AWS Amplify (freshcast.site)
+                             │  pages (RSC), Auth.js sign-in, Legacy API routes
+                             │  /api/* paths in the migration switchboard (§5) are rewritten ─┐
+                             │                                                                 ▼
+                             │                     apps/api: NestJS on ECS Fargate (api.freshcast.site)
+                             │                             │
+                             ▼                             ▼
+                    PostgreSQL (Neon) ◀────────────────────┘
+                    Claude Haiku (NL parsing, Insights, chat; fallbacks: rule-based parser, templates)
+                    AWS: SES (Resend fallback), Secrets Manager, CloudWatch logs
 ```
 
-
-### 2.2 Project Structure
-
-The repo is a pnpm workspace built with Turborepo (ADR-020):
-
-```
-freshcast/
-├── apps/
-│   ├── web/                     # @freshcast/web: Next.js app (pages, API routes, services)
-│   │   ├── src/                 # see the tree below
-│   │   ├── scripts/             # materialize-next-aliases.mjs (post-build, see §11)
-│   │   └── public/
-│   └── api/                     # @freshcast/api: NestJS API (Stage 3 of ADR-020, not deployed yet)
-│       ├── src/                 # main.ts, app.module.ts, auth/, calendar/, common/, config/, database/, health/, llm/, logging/, openapi/, rate-limit/, secrets/
-│       ├── test/                # e2e tests against a throwaway Postgres (docs/TESTING.md)
-│       └── Dockerfile           # production image, built from the repo root (§12.4)
-├── packages/
-│   ├── brand/                   # @freshcast/brand: brand.css, the Brand's tokens for the App and Landing site (ADR-024)
-│   ├── db/                      # @freshcast/db: Prisma schema, migrations, seed, createPrismaClient()
-│   │   ├── prisma/              # schema.prisma, migrations/, seed.ts
-│   │   └── src/                 # client factory + generated client (gitignored)
-│   └── shared/                  # @freshcast/shared: Zod schemas, response types, constants
-│       └── src/schemas/         # auth, business, products, sales, chat, api
-├── infra/                       # @freshcast/infra: AWS CDK app for the API's infrastructure (ADR-021, §12)
-│   ├── bin/freshcast.ts         # CLI entry point
-│   ├── lib/                     # stacks (account-stack, shared-stack, api-stack), app.ts, config.ts
-│   ├── test/                    # template assertions (no AWS calls)
-│   ├── cdk.json                 # app command, feature flags, account ID
-│   └── cdk.context.json         # cached lookups (hosted zone), committed
-├── docs/                        # ARCHITECTURE, API, TESTING, ADRs, agents/ (issue-tracker, triage and domain notes for agent skills)
-├── scripts/                     # ui/ scope guard and PR body check, with their tests
-├── .github/                     # CI workflows, ui-paths, PR template, CODEOWNERS
-├── .claude/settings.json        # Claude Code hooks and plugins
-├── CLAUDE.md                    # agent workflow rules; each package has its own CLAUDE.md
-├── GLOSSARY.md                  # domain vocabulary
-├── amplify.yml                  # Amplify monorepo build (appRoot: apps/web)
-├── turbo.json                   # Turborepo task graph
-└── pnpm-workspace.yaml          # workspace packages, allowBuilds, nodeLinker: hoisted
-```
-
-The web app's source tree (`apps/web/src/`):
-
-```
-src/
-├── app/
-│   ├── (auth)/                     # Public auth routes (no app shell)
-│   │   ├── layout.tsx
-│   │   ├── login/page.tsx
-│   │   ├── signup/page.tsx
-│   │   ├── forgot-password/page.tsx
-│   │   └── reset-password/
-│   │       ├── page.tsx
-│   │       └── reset-password-form.tsx
-│   ├── (app)/                      # Authenticated routes (with mobile nav)
-│   │   ├── layout.tsx              # App shell with MobileNav
-│   │   ├── error.tsx               # Error boundary
-│   │   ├── loading.tsx             # Loading skeleton
-│   │   ├── dashboard/
-│   │   │   ├── page.tsx            # Server component (auth + data)
-│   │   │   ├── dashboard-client.tsx # Client component (cards)
-│   │   │   └── logout-button.tsx   # Settings link
-│   │   ├── sales/
-│   │   │   ├── page.tsx
-│   │   │   ├── sales-input-client.tsx  # Dual-mode input
-│   │   │   └── history/
-│   │   │       ├── page.tsx
-│   │   │       └── sales-history-client.tsx
-│   │   ├── chat/
-│   │   │   ├── page.tsx
-│   │   │   └── chat-client.tsx
-│   │   ├── products/
-│   │   │   ├── page.tsx
-│   │   │   └── products-client.tsx
-│   │   ├── settings/
-│   │   │   ├── page.tsx
-│   │   │   └── settings-client.tsx
-│   │   └── onboarding/
-│   │       ├── page.tsx
-│   │       └── onboarding-wizard.tsx
-│   ├── api/
-│   │   ├── auth/
-│   │   │   ├── [...nextauth]/route.ts
-│   │   │   ├── signup/route.ts
-│   │   │   ├── forgot-password/route.ts
-│   │   │   ├── reset-password/route.ts
-│   │   │   ├── send-verification/route.ts
-│   │   │   └── verify-email/route.ts
-│   │   ├── dashboard/route.ts      # GET (aggregated)
-│   │   ├── predictions/route.ts    # GET (?horizon=day|week)
-│   │   ├── insights/route.ts       # GET
-│   │   ├── chat/route.ts           # POST
-│   │   ├── email/
-│   │   │   └── weekly-summary/route.ts  # POST (bearer CRON_SECRET; currently not scheduled, see 6.6)
-│   │   └── demo/route.ts           # POST (seed demo data)
-│   ├── offline/page.tsx            # PWA offline fallback
-│   ├── manifest.ts                 # PWA manifest
-│   ├── global-error.tsx
-│   ├── not-found.tsx
-│   ├── layout.tsx                  # Root layout (providers, fonts, i18n)
-│   ├── page.tsx                    # Redirect to /dashboard
-│   └── globals.css                 # Tailwind, shadcn and base styles; imports @freshcast/brand
-├── components/
-│   ├── ui/                         # shadcn/ui (button, card, input, password-input, etc.)
-│   ├── shared/
-│   │   ├── mobile-nav.tsx          # Bottom tab bar (5 tabs)
-│   │   └── sw-register.tsx         # Service worker registration
-│   └── providers.tsx               # SessionProvider + NextIntl + QueryClient
-├── lib/
-│   ├── prisma.ts                   # Prisma client singleton (PrismaPg adapter)
-│   ├── auth.ts                     # Auth.js config (Credentials, JWT)
-│   ├── claude.ts                   # Claude API client (generateText, generateJSON)
-│   ├── email.ts                    # SES-first email utility with Resend fallback
-│   ├── ses.ts                      # AWS SES client (server-only)
-│   ├── secrets.ts                  # Hybrid env→Secrets Manager resolver (ADR-018)
-│   ├── aws-config.ts               # Shared AWS SDK runtime config (region + credentials)
-│   ├── api-helpers.ts              # ok, errorResponse, getBusinessId, getBusinessContext
-│   ├── api-client.ts               # Client fetch helper: apiFetch unwraps { data }, throws ApiRequestError
-│   ├── api-switchboard.ts          # Migration switchboard: /api/* paths rewritten to the API
-│   ├── server-api.ts               # Page reads from the API, forwarding the session cookie (server-only)
-│   ├── request-context.ts          # Per-request context (request ID) via AsyncLocalStorage
-│   ├── request-logging.ts          # withRequestLogging route wrapper (one log line per request)
-│   ├── dates.ts                    # Timezone-aware date utilities
-│   ├── logger.ts                   # Logger: JSON lines in production, colored text in dev; adds request ID
-│   ├── rate-limit.ts               # In-memory rate limiter
-│   ├── constants.ts                # Prediction and Insight thresholds
-│   ├── env.ts                      # Environment variable validation
-│   ├── query-client.ts             # React Query defaults
-│   └── utils.ts                    # cn() utility (tailwind-merge)
-├── prompts/
-│   ├── chat.ts                     # AI chat system prompt
-│   └── insights.ts                 # Insight generator system prompt
-├── services/
-│   ├── prediction-engine.ts        # Demand prediction (moving avg + weekday + holidays)
-│   ├── insight-generator.ts        # LLM insights with template fallback
-│   ├── analytics.ts                # Trend calculations, period comparisons
-│   ├── chat-context.ts             # Business data context builder for AI chat
-│   └── weekly-email.ts             # Weekly summary email composer + sender
-├── data/
-│   └── holidays.ts                 # Public holiday data by region (AU-VIC default)
-├── hooks/
-│   ├── use-sales.ts
-│   ├── use-products.ts
-│   ├── use-dashboard.ts
-│   └── use-predictions.ts
-├── i18n/
-│   └── request.ts                  # next-intl request config
-├── messages/
-│   └── en.json                     # Externalized English strings (~150 keys)
-├── types/
-│   └── index.ts                    # NextAuth type extensions
-└── proxy.ts                        # Route protection (replaces middleware in Next.js 16)
-```
-
+- **Workspace:** a pnpm workspace built with Turborepo. `apps/web` (the App), `apps/api` (the API), `packages/brand`, `packages/db` (Prisma schema, migrations, `createPrismaClient()`), `packages/shared` (Zod schemas, response types, `PROBLEM_CODES`), and `infra` (the API's AWS CDK app). Each package's `CLAUDE.md` holds its conventions.
+- **Migration:** the API is replacing the Legacy API route by route (ADR-020, ADR-023). The browser keeps calling same-origin `/api/...`; the switchboard (§5) decides which side answers.
 
 ---
 
 ## 3. Data Model
 
-The complete Prisma schema is in `packages/db/prisma/schema.prisma`, and the full field-by-field reference for every model lives in the [API Reference → Data Models](./API.md#data-models). This section records only the design decisions behind the schema:
+The schema is `packages/db/prisma/schema.prisma`. The decisions behind it:
 
-- **Prisma v7** with `prisma-client` generator (ESM, Rust-free) and `PrismaPg` adapter
-- **`@db.Date`** for sales dates — stores calendar date only, no time component
-- **Business isolation** — every data table has `businessId` foreign key (Sales items through their Sales entry); all queries scoped, in the API by the scoped Prisma client (§4, ADR-025)
-- **Multiple entries per day** — no unique constraint on `(businessId, date)` for SalesEntry
-- **Insight dedup** — `@@unique([businessId, date, type])` on DailyInsight prevents duplicates
-- **Cascade deletes** — SalesItem cascades from SalesEntry; all business data cascades from Business
-- **Query indexes** — `SalesEntry (businessId, date)` serves the business-scoped date-range queries behind the dashboard, history, export, analytics, predictions, insights, chat and weekly email. `SalesItem (salesEntryId)` serves loading items for those entries. `Product` lookups by `businessId` use the `(businessId, name)` unique index. `DailyInsight` and `DemandForecast` have their own `(businessId, date)` indexes. Not indexed, on purpose: `SalesItem.productId` (only checked when a product row is deleted) and `Account`/`Session.userId` (unused with JWT sessions).
-- **Migrations** — schema changes ship as Prisma migrations in `packages/db/prisma/migrations/` and are applied with `prisma migrate deploy`. `20261001000000_catch_up_schema_drift` records earlier changes that had been applied with `db push`; databases that already had them mark it as applied with `prisma migrate resolve --applied`. See [CONTRIBUTING](../CONTRIBUTING.md#database-schema-changes).
-
-### Key Fields Added Post-MVP
-
-| Model | Field | Purpose |
-|-------|-------|---------|
-| User | `isDemo` | Flags the seeded demo account; demo accounts are undeletable and password-immutable (Phase 23) |
-| User | `image` | Reserved for future avatar support (currently unused) |
-| Business | `timezone` | IANA timezone for date calculations (auto-detected from browser) |
-| Business | `region` | Region code for holiday-aware predictions (default: AU-VIC) |
-| Business | `weeklyEmailEnabled` | Opt-in flag, set only in the database since the Legacy `PATCH /api/business` was removed (#36); drives the recipient list of `POST /api/email/weekly-summary` |
-| SalesEntry | `rawInput` | Original NL text for audit trail |
-| DailyInsight | `generationMethod` | `"template"` or `"llm"` — tracks which method produced the insight |
+- **`@db.Date`** for sales dates: a calendar date in the Business's timezone, no time component (ADR-013)
+- **Business isolation:** every data table has a `businessId` foreign key (Sales items through their Sales entry); in the API the scoped Prisma client adds it to every query (§4, ADR-025)
+- **Multiple entries per day:** no unique constraint on `(businessId, date)` for SalesEntry (ADR-014)
+- **Insight dedup:** `@@unique([businessId, date, type])` on DailyInsight prevents duplicates
+- **Cascade deletes:** SalesItem cascades from SalesEntry; all business data cascades from Business
+- **Query indexes:** `SalesEntry (businessId, date)` serves the business-scoped date-range queries behind the dashboard, history, export, analytics, predictions, insights, chat and weekly email. `SalesItem (salesEntryId)` serves loading items for those entries. `Product` lookups by `businessId` use the `(businessId, name)` unique index. `DailyInsight` and `DemandForecast` have their own `(businessId, date)` indexes. Not indexed, on purpose: `SalesItem.productId` (only checked when a product row is deleted) and `Account`/`Session.userId` (unused with JWT sessions).
+- **Migrations:** every schema change is a Prisma migration; how to make and apply one is in [CONTRIBUTING](../CONTRIBUTING.md#database-schema-changes).
 
 ---
 
@@ -258,9 +62,9 @@ Reset:      POST /api/auth/forgot-password → generate token → send email via
 
 `apps/web/src/proxy.ts` (Next.js 16's replacement for middleware) protects all `/(app)/*` routes. Public routes: `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/verify`, and `/api/health/*`, which the [migration switchboard](#migration-switchboard) sends to the API's `@Public()` health endpoints. The proxy runs before `next.config` rewrites, so a switched route that must be anonymous has to be public here too.
 
-### NestJS API (`apps/api`, ADR-020 D3 step 1)
+### Session in the API
 
-Until Stage 6, the API doesn't sign anyone in. It reads the App's Auth.js session cookie, which reaches it through the App's `/api/*` proxy (#35) because the cookie is host-only.
+Until Stage 6, the API doesn't sign anyone in. It reads the App's Auth.js session cookie, which reaches it through the App's `/api/*` proxy because the cookie is host-only.
 
 - **`SessionCookieReader`** decrypts the cookie with `getToken()` from `@auth/core/jwt`, using `AUTH_SECRET` and the cookie name as the salt: `__Secure-authjs.session-token` when `NODE_ENV=production`, `authjs.session-token` otherwise. A missing, tampered or expired cookie (or one without the `id` claim) counts as no session.
 - **`SessionGuard`** (run on every route by the global `RequestGuard`, see Rate Limiting) skips `@Public()` routes. Otherwise it loads the user with their business in one query, answers `401 UNAUTHORIZED` if there's no session or the user no longer exists, and attaches `{ userId, business }` to the request.
@@ -292,7 +96,7 @@ Unscoped database access is allowed only in these files under `apps/api/src/`:
 | `health/health.controller.ts` | Readiness check: `SELECT 1` |
 | `database/prisma.service.ts` | The client itself; its startup check runs `SELECT 1` |
 
-`src/database/unscoped-uses.test.ts` holds the same list and fails when another file injects `PrismaService` or builds a Prisma client. Add a row to both when a job that works across businesses lands, such as the Weekly summary (#42). The e2e tests in `apps/api/test/` use `PrismaService` to seed and empty their database.
+`src/database/unscoped-uses.test.ts` holds the same list and fails when another file injects `PrismaService` or builds a Prisma client. Add a row to both when a job that works across businesses lands, such as the Weekly summary. The e2e tests in `apps/api/test/` use `PrismaService` to seed and empty their database.
 
 ### Rate Limiting
 
@@ -305,15 +109,15 @@ Unscoped database access is allowed only in these files under `apps/api/src/`:
 - **Keyed by business** when signed in, by user before onboarding, and by client IP otherwise. Requests `SessionGuard` rejects are counted too, by client IP; over the limit they get `429` instead of `401`.
 - **Per-route limits sized to cost**: `standard` (120 per minute) on every route, and `@RateLimit("costly")` (30 per hour) on routes that can call Claude on every request; a route that stores and reuses Claude's result, such as `GET /dashboard`, keeps `standard`. Each route keeps its own count. Health routes use `@SkipThrottle()`.
 - **Sliding window** (`blockDuration: 0`): a request over the limit is refused until the oldest counted request expires, and refused requests aren't counted.
-- **Client IP**: requests through the App's `/api/*` proxy (#35) reach the ALB from the App's servers, so the proxy sends the browser's IP in `X-Freshcast-Client-IP` with `PROXY_SECRET` in `X-Freshcast-Proxy-Secret`. The API uses that IP only when the secret matches. Otherwise `trust proxy` is set to one hop, so the IP comes from the entry the ALB appends to `X-Forwarded-For`.
+- **Client IP**: requests through the App's `/api/*` proxy reach the ALB from the App's servers, so the proxy sends the browser's IP in `X-Freshcast-Client-IP` with `PROXY_SECRET` in `X-Freshcast-Proxy-Secret`. The API uses that IP only when the secret matches. Otherwise `trust proxy` is set to one hop, so the IP comes from the entry the ALB appends to `X-Forwarded-For`.
 - **Responses** carry `X-RateLimit-Limit`/`-Remaining`/`-Reset`. Over the limit: `429 RATE_LIMITED` Problem Details with `Retry-After` in seconds.
 - **In-memory storage** is correct only while the service runs one ECS task; with more, each task allows the full limit. A shared Redis store comes with the second task (ADR-020 D8).
 
----
 
 ## 5. API Contracts
 
-The full endpoint catalogue — request/response shapes, query parameters, status codes, and error bodies for every route — lives in the [API Reference](./API.md). This section records only the cross-cutting conventions every endpoint follows.
+Endpoint-level contracts are in the API's OpenAPI document (Swagger UI at `/docs`, JSON at `/docs/json`), generated from the code. This section records the conventions every endpoint follows.
+
 
 ### Conventions
 
@@ -328,7 +132,7 @@ The full endpoint catalogue — request/response shapes, query parameters, statu
 
 ### Migration switchboard
 
-During the migration (ADR-020 D2, ADR-023 §3), the browser keeps calling same-origin `/api/...`, and the App forwards switched paths to the API. The list lives in `apps/web/src/lib/api-switchboard.ts`, and `next.config.ts` turns it into `beforeFiles` rewrites to `API_URL`:
+During the migration (ADR-023 §3), the browser keeps calling same-origin `/api/...`, and the App forwards switched paths to the API. The list lives in `apps/web/src/lib/api-switchboard.ts`, and `next.config.ts` turns it into `beforeFiles` rewrites to `API_URL`:
 
 | App path | API path | Slice |
 |---|---|---|
@@ -339,11 +143,12 @@ During the migration (ADR-020 D2, ADR-023 §3), the browser keeps calling same-o
 | `/api/sales/*` | `/sales/*` (list, save, delete, export; `parse` since #38) | #37, #38 |
 
 - **Switch:** a slice adds its entry in the same App deploy that moves its callers. `beforeFiles` rewrites run before the filesystem, so the entry wins over a Legacy route that still exists.
-- **Rollback:** revert the entry while the Legacy route still exists. #35 switched and deleted health in one change, because the App never called it, so its rollback is reverting that whole pull request (#189).
+- **Rollback:** revert the entry while the Legacy route still exists.
 - **Delete:** remove the Legacy route once the App no longer calls it.
 - **Fixed at build time.** Next.js reads rewrites during `next build`, so a new `API_URL` takes effect only when the App is built again. A production build without `API_URL` fails.
 - **Order.** `proxy.ts` runs before the rewrites. Request headers it sets, such as `x-request-id`, reach the API, and its session check applies to switched paths unless they are public (see Route Protection).
-- **Page reads.** Rewrites only serve the browser, so Server Components call the API directly through `serverApiRequest()` in `apps/web/src/lib/server-api.ts`: `API_URL` plus the API path, with only the request's Auth.js session cookies forwarded. `getMyBusiness()` reads `GET /me/business` and returns `null` for `403 BUSINESS_REQUIRED`; the onboarding and settings pages use it (#36).
+- **Page reads.** Rewrites only serve the browser, so Server Components call the API directly through `serverApiRequest()` in `apps/web/src/lib/server-api.ts`: `API_URL` plus the API path, with only the request's Auth.js session cookies forwarded. `getMyBusiness()` reads `GET /me/business` and returns `null` for `403 BUSINESS_REQUIRED`.
+
 
 ### Request logging
 
@@ -354,7 +159,7 @@ Every API request produces one `request completed` log line with `method`, `path
 - **Not logged:** query strings and request/response bodies, which can contain tokens or personal data. Only the path is logged.
 - **Format:** in production (`NODE_ENV=production`) each line is a single JSON object, `{ level, timestamp, context, message, requestId?, data? }`, so CloudWatch can filter on fields (e.g. `$.data.status >= 500`). Local development keeps the colored format, with a short `[req:xxxxxxxx]` tag.
 
-**NestJS API (`apps/api`, not deployed yet).** The same request-ID rule and log format, provided by global framework components instead of per-route wrappers. Responses follow ADR-023 rather than the Legacy envelope:
+**The API.** The same request-ID rule and log format, provided by global framework components instead of per-route wrappers. Responses follow ADR-023 rather than the Legacy envelope:
 - **Responses are unwrapped.** A controller's return value is the response body. Paginated lists return `paginated(items, meta)`, which is `{ items, meta: { total, limit, offset } }`. Deletes use `@HttpCode(204)`.
 - **`ApiExceptionFilter`** turns every error into RFC 9457 Problem Details (`application/problem+json`): `{ type, title, status, detail, code, errors? }`. Throw `ApiException(code, detail, status, { title?, errors?, extensions? })` for expected errors; `code` must be a key of `PROBLEM_CODES` in `@freshcast/shared`, which the OpenAPI docs list, and `extensions` adds extra members to the problem. They're logged at `warn` (4xx) or `error` (5xx). Nest's own HTTP errors map by status (404 → `NOT_FOUND`, 400 → `VALIDATION_ERROR`, ...). Anything else is logged with its stack and returned as `500 INTERNAL_ERROR`.
 - **Validation** (`ZodRequestPipe`, ADR-020 D4). Every `@Body()`, `@Query()` and `@Param()` is typed with a DTO made by `createZodDto(schema)` from nestjs-zod, usually from a schema in `@freshcast/shared`. Invalid input returns `400 VALIDATION_ERROR` with `errors` keyed by field path (`"items.0.quantity"`), or by source (`"body"`) for the whole input. An input typed as a primitive, such as `@Param("id") id: string`, fails with a 500, so nothing reaches a handler unvalidated. Custom parameter decorators are skipped.
@@ -363,23 +168,14 @@ Every API request produces one `request completed` log line with `method`, `path
 - **Authentication** (`src/auth/`, see §4). A global `SessionGuard` requires a valid session on every route; `@Public()` on a route or controller opts out, and in OpenAPI gives it an empty security requirement.
 - **`nestjs-pino`** (`src/logging/logging.module.ts`) assigns the request ID, writes the `request completed` line and tags every log line with `requestId` through AsyncLocalStorage. Only the request ID, and once `SessionGuard` accepts a session the `businessId`, are bound to log lines, never request headers. Development uses `pino-pretty`. Errors use pino's `err` field (`type`, `message`, `stack`).
 - **Health** (`src/health/`, ADR-023 §7). `GET /health/live` returns `{ status, version, uptimeSeconds }` and never touches a dependency; the ALB checks it, so a database outage doesn't make ECS replace healthy tasks. It isn't logged. `GET /health/ready` pings the database through `@nestjs/terminus` (3s timeout) and returns `{ status, checks }`, or `503 SERVICE_UNAVAILABLE` Problem Details with each check's status; the deploy pipeline and monitoring use it. Both are `@Public()`. `version` is `APP_VERSION` (the git SHA in deploys) or the `package.json` version.
-- **Account** (`src/account/`, #36). `DELETE /me` deletes the session's User with their Auth.js accounts and sessions and their Business with everything it owns, in one transaction, and answers 204; the session's cookie then gets `401`. It is unscoped (§4) and takes the Vendor's ID from the session only. Sales items and forecasts are deleted first, because their Product references are `ON DELETE RESTRICT`; the rest goes by cascade from the User. The Demo account (`User.isDemo`) gets `422 DEMO_ACCOUNT_PROTECTED`, where the Legacy route answered `403 FORBIDDEN`. The settings page calls it and signs the Vendor out after the 204.
-- **Business** (`src/business/`, #36). `GET /me/business` returns the session's Business (`id`, `name`, `type`, `locale`, `timezone`, `region`) through the scoped client, which answers `403 BUSINESS_REQUIRED` before onboarding. `POST /me/business` is onboarding: it creates the Vendor's Business, marked onboarded, with its first Products (HTML stripped from names, units normalised) and returns it with 201. It is unscoped (§4) and takes the Vendor's ID from the session only. A Vendor who already has a Business gets `409 CONFLICT`, including the losers of concurrent requests. An unknown timezone and Product names that match once cleaned are `400 VALIDATION_ERROR`; the Legacy route answered 500 for the duplicates. Onboarding and the settings page use them.
-- **Products** (`src/products/`, #36). `GET /products` lists the Business's active Products by name (`?active=false` includes inactive ones), each with `avgPerDay` and `trend` over the last 7 Business dates from Sales history (§6.10), rounded as the Legacy API rounds them. `POST /products` and `PATCH /products/:id` strip HTML from the name and normalise the unit (both helpers now live in `@freshcast/shared`; the Legacy PATCH didn't strip HTML), and PATCH changes only the fields sent; a duplicate name is `409 CONFLICT`, and another Business's ID is `404 NOT_FOUND`. Unset `defaultUnit`, `avgPerDay` and `trend` are omitted. The App's Products page uses them.
-- **Sales** (`src/sales/`, #37). `POST /sales` saves a Sales entry with its Sales items and returns it with `201`; a date after the Business's today is `422 DATE_IN_FUTURE` (the Legacy API sent `400 VALIDATION_ERROR`), and a Product ID that isn't the Business's is `400` under `errors.items`. HTML is stripped from `rawInput`. `GET /sales` pages Sales entries newest first (`limit` 20 by default, at most 100); `GET /sales/export` downloads the Sales items as CSV, oldest first, with the Legacy API's columns and values. Both take `from` and `to` Business dates and default, as the Legacy API did, to the 30 days before today through today, where today is the Business's (the Legacy API used the server's date). The CSV's Time column is `createdAt` in UTC, as on Lambda, until #144. `DELETE /sales/:id` returns `204`, and another Business's ID is `404 NOT_FOUND`. The Sales log and history pages call them; Settings and history download the CSV from `/api/sales/export`.
-- **Sales parsing** (`src/sales/`, #38). `POST /sales/parse` turns a Vendor's Natural language text into suggested Sales items, matched to the Business's active Products, and answers `200 { parsed, unmatched, parseMethod }`; nothing is saved. `SalesParseService` calls Claude once (§6.8, feature `natural_language`) with the Legacy prompt and user message, and maps the reply as the Legacy parser did (`llm-sales-parser.ts`). Every failure reason falls back to the rule-based parser (`rule-based-parser.ts`, with `product-matcher.ts`, moved unchanged), and `parseMethod` says which ran. One `Sales parsed` line logs the method, counts and any `fallbackReason`, never the text. The route is `@RateLimit("costly")`, 30 an hour per Business as on the Legacy API. A `status` other than `ambiguous` from Claude is now `ok`; the Legacy API passed it through. The Sales log page calls it through `/api/sales/parse`.
-- **Dashboard** (`src/dashboard/`, `src/forecasts/`, `src/insights/`, #39). `GET /dashboard` is the Home screen in one read (ADR-023 §6): `totalEntries`, `today`, `week`, `topProducts`, `nextDayForecast` and `weekAheadForecast` (both omitted until 5 Sales entries), `insights` and `insightsGeneratedAt`. `DashboardService` builds it from Sales history (§6.9), `Forecaster` and `Insights`, with no queries of its own; numbers are raw and rounded only where the Legacy API rounded them, and the forecast `trend` is a number (`303`, not `"+303%"`). `Forecaster` moves the Legacy forecast model unchanged (`forecast-model.ts`, ADR-006; holiday multipliers from `holidays.ts`, ADR-015) and reads its own history, one point per Sales entry over the last 60 Business dates (`forecast-history.ts`), plus the all-time entry count for readiness. `Insights` is a read-through cache: today's stored Insights, or on the day's first read, the week's figures from Sales history (`week-figures.ts`), generated by `InsightGenerator` (Claude through §6.8, feature `insights`, with the Legacy prompt and mapping in `llm-insights.ts`; every failure reason falls back to `insight-templates.ts`) and stored with `skipDuplicates`, so only the first Insight of each type is kept, as before. One `Insights generated` line logs the method, count and any `fallbackReason`. Every window ends at the Business's today; the Legacy top Products, Insights and forecast reads had no upper bound, which only mattered for future-dated Sales entries the API refuses (`DATE_IN_FUTURE`). As on the Legacy API, a forecast or Insights failure is logged and the dashboard is sent without them. The route keeps the `standard` rate limit: the App reads it on every visit to Home, and Claude is called at most once a Business date. The App doesn't call it yet: the switch is a separate App deploy after the API ships.
-- **Startup database check.** `PrismaService` runs `SELECT 1` before the API listens, retrying 5 times with exponential backoff (2s to 16s, 5s connection timeout, about 55s at worst). A brief outage or Neon cold start is ridden out; a database that stays unreachable, such as a wrong `DATABASE_URL`, stops the task so the deploy fails and ECS rolls back (#33).
+- **Startup database check.** `PrismaService` runs `SELECT 1` before the API listens, retrying 5 times with exponential backoff (2s to 16s, 5s connection timeout, about 55s at worst). A brief outage or Neon cold start is ridden out; a database that stays unreachable, such as a wrong `DATABASE_URL`, stops the task so the deploy fails and ECS rolls back.
 
----
 
 ## 6. Core Services
 
-### 6.1 Sales Parser — Dual Mode (ADR-003, ADR-011)
+### 6.1 Sales Parser (ADR-003, ADR-011)
 
-Two parsers with automatic fallback:
-
-The parsers live in the API's `src/sales/` since #38 ([§5](#5-api-contracts), Sales parsing); `POST /sales/parse` runs them.
+Two parsers with automatic fallback, in the API's `src/sales/`; `POST /sales/parse` runs them and nothing is saved until the Vendor confirms.
 
 **LLM Parser** (`llm-sales-parser.ts`) — Primary
 - Sends raw text + product list to Claude Haiku
@@ -393,11 +189,6 @@ The parsers live in the API's `src/sales/` since #38 ([§5](#5-api-contracts), S
 - Applied to both LLM and rule-based parser output
 - Ensures consistent units stored in database regardless of input format
 
-**Date Selection**
-- Date picker above the NL/manual tabs, defaults to today, max is today
-- Users can log sales for any past date they missed
-- Selected date shown on the confirmation screen before saving
-
 **Rule-Based Parser** (`rule-based-parser.ts`) — Fallback when Claude gives no usable reply
 - Tokenizes by commas and "and"
 - Extracts quantity (number), unit (word-boundary regex), product name (remainder)
@@ -410,7 +201,7 @@ The parsers live in the API's `src/sales/` since #38 ([§5](#5-api-contracts), S
 
 ### 6.2 Prediction Engine (ADR-006, ADR-015)
 
-`services/prediction-engine.ts` — Statistical demand prediction with holiday awareness.
+`forecast-model.ts` in the API's `src/forecasts/` (still `services/prediction-engine.ts` for the Legacy dashboard): statistical demand prediction with holiday awareness.
 
 **Algorithm:** Weighted blend of weekday pattern (60%) + recent trend (40%), then holiday multiplier applied.
 - Weekday signal: average of last 4 same-weekday occurrences
@@ -419,11 +210,11 @@ The parsers live in the API's `src/sales/` since #38 ([§5](#5-api-contracts), S
 - Confidence: based on data volume (5/15/30 thresholds) adjusted by coefficient of variation
 - Minimum: 5 sales entries before predictions activate
 - Time horizons: next day + next 7 days
-- Region-based holiday data from `apps/web/src/data/holidays.ts`
+- Region-based holiday data from `holidays.ts`
 
 ### 6.3 Insight Generator (ADR-005, ADR-011)
 
-`services/insight-generator.ts` — LLM-powered with template fallback.
+`src/insights/` in the API (still `services/insight-generator.ts` for the Legacy dashboard): LLM-powered with template fallback.
 
 **LLM mode:** Sends aggregated analytics data to Claude, asks for 3-5 natural language insights as JSON. Cached in DB with `generationMethod: "llm"`.
 
@@ -436,124 +227,59 @@ The parsers live in the API's `src/sales/` since #38 ([§5](#5-api-contracts), S
 
 **Caching:** Generated once per business per day. `@@unique([businessId, date, type])` prevents duplicates. `skipDuplicates: true` on insert handles concurrent requests.
 
-### 6.4 Analytics Service
-
-`services/analytics.ts` — Shared utilities for dashboard, insights, and predictions.
-
-- `getTodaySummary(businessId, timezone)` — aggregates across multiple daily entries
-- `getWeekSummary(businessId, timezone)` — 7-day totals with week-over-week comparison
-- `getTopProducts(businessId, timezone, limit)` — ranked by quantity
-
-The API replaces these with Sales history (§6.9).
-
-### 6.5 Chat Context Builder (ADR-012)
+### 6.4 Chat Context Builder (ADR-012)
 
 `services/chat-context.ts` — Queries all relevant business data and formats as structured text for Claude.
 
 Includes: today's sales, weekly totals by product, previous week comparison, weekday patterns, product list. Sent as the user message alongside the conversation history.
 
-### 6.6 Weekly Summary Email
+### 6.5 Weekly Summary Email
 
 `services/weekly-email.ts` composes a per-business weekly digest (last week's totals + week-ahead forecast) and sends via `lib/email.ts` (SES primary, Resend fallback). Triggered by `POST /api/email/weekly-summary`, which fans out across every business with `weeklyEmailEnabled: true`.
 
 **Status: not operational (paused).** No scheduler invokes the route, and the Settings toggle is hidden until the feature is rebuilt.
-- The route sits behind the session check in `apps/web/src/proxy.ts`, which rejects scheduler calls (no login cookie) before the route's own bearer check runs. Neither the EventBridge rule nor the Vercel Cron mirror ever reached it.
-- The legacy EventBridge setup (a scheduled rule targeting an API destination, plus a connection holding `Authorization: Bearer <CRON_SECRET>`) had a deauthorized connection with a pre-rotation secret. It has been removed.
-- Planned redesign (#42, Stage 4f): EventBridge Scheduler (hourly, IAM-authorized, defined in code) → SQS (one message per business, with a dead-letter queue and alarm) → a NestJS worker. Each business is sent at its local Monday 07:00, guarded by a unique `(businessId, isoWeek)` sent record so retries can't double-send.
+- Planned redesign ([#42](https://github.com/Hollin-A/freshcast/issues/42)): EventBridge Scheduler (hourly, IAM-authorized, defined in code) → SQS (one message per business, with a dead-letter queue and alarm) → a NestJS worker. Each business is sent at its local Monday 07:00, guarded by a unique `(businessId, isoWeek)` sent record so retries can't double-send.
 
 The route never throws on per-business failure; it logs and continues, returning a `{ sent, failed, total }` summary so a single bad recipient doesn't block the rest.
 
-### 6.7 Date Utilities (ADR-013)
+### 6.6 Date Utilities (ADR-013)
 
-`lib/dates.ts` — All date operations use the business timezone.
-
-- `getLocalDateStr(timezone)` — current date in business timezone
-- `getTodayUTC(timezone)` — UTC midnight Date for today in business timezone
-- `getDaysAgoUTC(timezone, n)` — UTC midnight Date for N days ago
-- `getDayOfWeekFromDate(date)` — parses YYYY-MM-DD directly to avoid JS Date timezone issues
-
-These are frozen (ADR-023 §4) and go with #43. The API uses `apps/api/src/calendar/` instead:
+All date logic uses the Business's timezone. The Legacy API's helpers in `apps/web/src/lib/dates.ts` are frozen (ADR-023 §4); the API uses `apps/api/src/calendar/`:
 
 - **`Clock`** is the only place the API reads "now". `CalendarModule` provides `SystemClock`; tests replace it with a `FixedClock` (`overrideProvider(Clock)`, or `createE2eApp({ clock })`), so the global clock, session expiry and log timestamps stay real. A lint rule rejects `new Date()` and `Date.now()` elsewhere in `src/` (the logger's timestamp is the one exception, disabled on its line). It catches reading "now", not `new Date(value)`, so review still watches for dates formatted from a `Date`.
 - **`BusinessDate`** is a branded `YYYY-MM-DD` string with `parse`, `is`, `addDays`, `daysOf(window)` (every date of a `DateWindow`), `weekday` (0 = Sunday), `compare`, and `toDbDate`/`fromDbDate` for Prisma's `@db.Date` (UTC midnight). Data access code converts explicitly; there is no Prisma extension for it.
 - **`BusinessCalendar.forBusiness({ timezone })`** reads the Clock once and returns a `CalendarSnapshot`: `today`, `tomorrow` (the Next-day forecast date), `weekAhead()` (the 7 dates starting tomorrow), `isFuture(date)`, `trailing(days, { weeksBack })` and `daysOf(window)`. Windows are inclusive `{ from, to }`; `trailing(7)` is 6 days ago through today, and `trailing(7, { weeksBack: 1 })` the week before. Call it once per request and pass the snapshot down, so "today" can't change mid-request.
-- `BusinessCalendar` is a singleton, so services that inject it stay singletons. An unknown timezone throws a `RangeError` (a 500) rather than falling back to UTC. Timezones are checked when the Business is created (`Intl.DateTimeFormat` in the Legacy business route; the API's route must keep that check, #36), so a bad one is a data bug.
+- `BusinessCalendar` is a singleton, so services that inject it stay singletons. An unknown timezone throws a `RangeError` (a 500) rather than falling back to UTC. Timezones are checked when the Business is created (`Intl.DateTimeFormat`), so a bad one is a data bug.
 
-### 6.8 LLM module (API, #145)
+### 6.7 LLM module (API)
 
 The Legacy services above call Claude through `apps/web/src/lib/claude.ts`, which returns `null` for every failure. The API's features call it through `apps/api/src/llm/` instead:
 
-- **`LlmService.generate({ feature, system, messages, schema?, maxTokens })`** is the port. It returns `{ ok: true, value, usage }` or `{ ok: false, reason }`, where `reason` is `unconfigured` (no API key), `upstream` (the API failed or the deadline passed), `invalid_output` (an empty reply, not JSON, or JSON that breaks `schema`) or `refused` (`stop_reason: "refusal"`). Expected failures are never thrown. Messages are text only; #63 adds images if its ADR picks vision.
-- **Output checking keeps Legacy behaviour (ADR-023 §2).** With a `schema`, the JSON is read from the first code fence or the whole reply (`json-output.ts`) and checked with `safeParse`; the schema must be no stricter than the Legacy caller was. Without one (Chat) the value is the reply text. Structured outputs are #146.
+- **`LlmService.generate({ feature, system, messages, schema?, maxTokens })`** is the port. It returns `{ ok: true, value, usage }` or `{ ok: false, reason }`, where `reason` is `unconfigured` (no API key), `upstream` (the API failed or the deadline passed), `invalid_output` (an empty reply, not JSON, or JSON that breaks `schema`) or `refused` (`stop_reason: "refusal"`). Expected failures are never thrown. Messages are text only.
+- **Output checking keeps Legacy behaviour (ADR-023 §2).** With a `schema`, the JSON is read from the first code fence or the whole reply (`json-output.ts`) and checked with `safeParse`; the schema must be no stricter than the Legacy caller was. Without one (Chat) the value is the reply text.
 - **Deadline.** Each call gets 20s, retries included, so a fallback runs well before the ALB's 60s idle timeout. The SDK retries up to twice, and its timeout applies to each attempt, so retries only fit after fast failures (429, 5xx, a dropped connection). `LlmService` aborts the call when the 20s pass and returns `upstream`, even if the adapter ignores the abort.
-- **`llm.call` log line.** One per call, at `info` on success and `warn` on failure: `data: { feature, model, outcome, inputTokens, outputTokens, latencyMs }` (tokens are `null` when no reply came back), plus `businessId` from the request context. The prompt and reply are never logged. #137 adds the cost query on top.
+- **`llm.call` log line.** One per call, at `info` on success and `warn` on failure: `data: { feature, model, outcome, inputTokens, outputTokens, latencyMs }` (tokens are `null` when no reply came back), plus `businessId` from the request context. The prompt and reply are never logged.
 - **Adapters.** `LlmAdapter` is the injection token. `AnthropicAdapter` is the only file that imports `@anthropic-ai/sdk` (a lint rule enforces it). It resolves `ANTHROPIC_API_KEY` once at startup through `SecretsService`; without a key the API still starts, logs one warning and every call returns `unconfigured`. `FakeLlmAdapter` is the scripted test double (see [Testing](TESTING.md#api-tests)).
-- **Config** (`llm.config.ts`): the model (`claude-haiku-4-5-20251001`, the Legacy snapshot; the Haiku 5.5 evaluation is #147), the deadline and the retry count.
+- **Config** (`llm.config.ts`): the model (`claude-haiku-4-5-20251001`, the Legacy snapshot), the deadline and the retry count.
 - **Feature modules own the rest.** Each imports `LlmModule` and owns its prompt, schema and fallback, and returns how its result was made (`parseMethod` or `generationMethod`), so a controller makes one call. The fallbacks stay as they are: Natural language falls back to the rule-based parser; Insights to templates; Chat answers 503 Problem Details.
 
-### 6.9 Sales history (API, #162)
+### 6.8 Sales history (API)
 
-The Legacy API totals Sales items in seven places (four functions in `analytics.ts`, two reads in `insight-generator.ts`, one in `chat-context.ts`), each with its own query, loop and window edges. The API has one read path in `apps/api/src/sales-history/`; the products (#36), dashboard and Insights (#39), Chat (#41) and Weekly summary (#42) slices use it and delete their Legacy copies.
+The Legacy API totals Sales items separately in each service. The API has one read path in `apps/api/src/sales-history/`, and each slice that moves uses it and deletes its Legacy copy.
 
 - **`SalesHistory.read(window)`** takes a `DateWindow` from `BusinessCalendar` (both ends included, for example `trailing(7)`) and returns `{ byProduct, byDay, byProductByDay }`. `byDay` and each Product's `daily` have one number for every day of the window, 0 when nothing sold. Products appear in the order they're first seen. To compare two weeks, call it twice in parallel; weekday totals come from `byDay` with `BusinessDate.weekday`.
 - **One query, through the scoped client.** A single `salesEntry.findMany` selects only the date, each Sales item's Product, quantity and unit, and the Product's name and default unit. The Business comes from the scoped client (ADR-025), never from an argument. No `groupBy` (it can't group Sales items by their entry's date) and no raw SQL (it would skip the scope).
 - **Totalling is a pure function** (`sales-totals.ts`), unit tested without a database.
 - **Kept from the Legacy API (ADR-023 §2):** quantities are not rounded (each caller rounds as its Legacy copy did), a Product's unit is the first one seen (the Sales item's unit, else the Product's default unit), and quantities in different units are added together. Rows are read in date and creation order, so "first seen" is the same on every read.
-- **Not here:** the paginated Sales list and CSV export (#37), and the Forecast readiness count and 60-day per-entry read, which `Forecaster` makes itself (#39).
+- **Not here:** the paginated Sales list and CSV export, and the Forecast readiness count and 60-day per-entry read, which `Forecaster` makes itself.
 
 ---
 
 ## 7. Frontend Architecture
 
-### 7.1 State Management
-
-- **Server state:** React Query (TanStack Query v5)
-- **Form state:** react-hook-form + Zod v4
-- **Chat state:** local useState (ephemeral, last 8 messages)
-- **No global store** — React Query cache is sufficient
-
-### 7.2 Mobile Navigation
-
-Bottom tab bar with 5 tabs:
-
-| Tab | Icon | Route |
-|-----|------|-------|
-| Home | ⌂ | `/dashboard` |
-| Log Sales | + | `/sales` |
-| Ask AI | 💬 | `/chat` |
-| History | ☰ | `/sales/history` |
-| Products | ▤ | `/products` |
-
-Settings accessible from dashboard header (⚙ Settings link).
-
-### 7.3 Dashboard Components
-
-- Prediction progress bar (4 tiers: 0–4 / 5–14 / 15–29 / 30+, auto-hides at 30+)
-- Tomorrow's forecast card with holiday indicator
-- Demand spike alert card (>30% above average)
-- Today's summary, week trend with bar chart, top products, insights
-- Weekly forecast with per-day breakdown
-
-### 7.4 Auth Pages
-
-- Show/hide password toggle (`PasswordInput` component)
-- Email verification status in settings with resend option
-- Branded splash screen on initial load (app icon, warm cream background)
-- Per-page loading skeletons (dashboard, chat, settings, sales, products)
-
-### 7.5 i18n
-
-- Library: `next-intl` with Next.js 16 plugin
-- ~150 translation keys in `apps/web/src/messages/en.json`
-- 8 namespaces: common, auth, onboarding, dashboard, sales, products, predictions, nav
-- Adding a language: create `apps/web/src/messages/{locale}.json`, update `apps/web/src/i18n/request.ts`
-
-### 7.6 PWA
-
-- `apps/web/src/app/manifest.ts` — app name, warm theme, standalone display, start URL `/dashboard`
-- `public/sw.js` — network-first service worker with offline fallback
-- `apps/web/src/app/offline/page.tsx` — "You're offline" page
-- Icons: 192x192, 512x512, 512x512 maskable, apple-touch-icon
+- **State:** React Query for server state, react-hook-form + Zod for forms, local state for chat (ephemeral, last 8 messages). No global store.
+- **i18n:** `next-intl`; strings live in `apps/web/src/messages/en.json`. Adding a language means a new `messages/{locale}.json` and an entry in `apps/web/src/i18n/request.ts`.
+- **PWA:** `apps/web/src/app/manifest.ts`, and a network-first service worker (`public/sw.js`) with an offline fallback page.
 
 ---
 
@@ -562,7 +288,7 @@ Settings accessible from dashboard header (⚙ Settings link).
 - Passwords: bcrypt cost factor 12
 - Sessions: JWT via Auth.js (30-day expiry, the Auth.js default, renewed as it's used). The NestJS API verifies the same cookie (§4)
 - CSRF: Auth.js built-in
-- Rate limiting: in-memory sliding window on auth endpoints (signup 10/IP/hr, forgot-password 3/email/hr), and AI chat (20/hr) per Phase 23. The API limits Sales parsing to 30/hr per Business (`@RateLimit("costly")`, #38)
+- Rate limiting: in-memory sliding window on auth endpoints (signup 10/IP/hr, forgot-password 3/email/hr), and AI chat (20/hr). The API limits Sales parsing to 30/hr per Business (`@RateLimit("costly")`, §4)
 - Input validation: Zod schemas on all API inputs
 - Input sanitization: `sanitizeText()` in `@freshcast/shared` (`packages/shared/src/text.ts`) strips HTML tags from user-facing text (business name, Product names, a Sales entry's `rawInput`)
 - SQL injection: Prisma parameterized queries
@@ -571,7 +297,8 @@ Settings accessible from dashboard header (⚙ Settings link).
 - Product ownership: verified before creating SalesItems (in the API, by the scoped client on every write that stores a `productId`)
 - Timezone validation: IANA string validated server-side via `Intl.DateTimeFormat`
 - Atomic operations: sales updates wrapped in `$transaction`
-- Token security: password reset tokens deleted atomically before password update
+- Tokens: email verification tokens expire after 24 hours, password reset tokens after 1 hour; reset tokens are deleted atomically before the password update
+- Email enumeration: `forgot-password` always returns the same success message
 - Server-only guards: every lib module that reads secrets carries `import "server-only"` so accidental client imports fail the build (per ADR-017)
 - Cron auth: weekly summary route requires `Bearer <CRON_SECRET>` matching the value resolved by `getSecret()` (env→Secrets Manager)
 - Demo account: undeletable and password-immutable (`User.isDemo`)
@@ -586,37 +313,15 @@ Settings accessible from dashboard header (⚙ Settings link).
 | AWS Amplify | Hosting + deployment (primary) | Free tier (build minutes + SSR Lambda invocations) |
 | Anthropic (Claude Haiku 4.5) | NL parsing, insights, chat | ~$1-5/month at moderate usage |
 | Amazon SES | Primary email delivery (auth + weekly summary) | Free tier (sandbox mode: verified recipients only) |
-| Amazon EventBridge | Weekly summary scheduler (removed; rebuild planned in #42) | n/a |
 | AWS Secrets Manager | Vendor API keys + cron secret (3 secrets) | ~$0.40/month/secret + per-call charges |
 | Resend | Fallback email delivery | Free tier (3000/month) |
-| Sentry | Error tracking (SDK initialization fix pending, #68) | Free developer tier |
+| Sentry | Error tracking | Free developer tier |
 
 ---
 
 ## 10. Environment Variables
 
-Locally, the web app reads `apps/web/.env`, the API reads `apps/api/.env` and Prisma commands read `packages/db/.env` (only `DATABASE_URL`). Each has a committed `.env.example` template to copy. In production, Amplify writes allowlisted variables to `apps/web/.env.production` at build time (see below).
-
-### Variables
-
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `DATABASE_URL` | Yes | Neon PostgreSQL connection string |
-| `AUTH_SECRET` | Yes | Auth.js session encryption key. `apps/api` needs the same value to read the session cookie (at least 32 characters) |
-| `PROXY_SECRET` | No | Shared by the App's `/api/*` proxy and `apps/api` (at least 32 characters). The proxy sends it with the browser's IP so the API rate-limits anonymous requests per browser. Unset in `apps/api`: the client IP header is ignored |
-| `AUTH_URL` | Yes | Application URL (e.g., `https://freshcast.site`) |
-| `API_URL` | Yes (production builds) | The API's origin (`https://api.freshcast.site`), the destination of the [migration switchboard](#migration-switchboard) rewrites and of page reads. Read at build time for the rewrites (part of the Turborepo build hash) and at runtime by `server-api.ts`, through `.env.production` on Amplify. Defaults to `http://localhost:4000` outside production builds |
-| `ANTHROPIC_API_KEY` | No | Claude API key (LLM features degrade gracefully without it) |
-| `APP_AWS_REGION` | No | Preferred AWS region variable (use when `AWS_*` is reserved by hosting platform) |
-| `APP_AWS_ACCESS_KEY_ID` | No | Preferred AWS access key variable |
-| `APP_AWS_SECRET_ACCESS_KEY` | No | Preferred AWS secret key variable |
-| `AWS_REGION` | No | Backward-compatible fallback region variable |
-| `AWS_ACCESS_KEY_ID` | No | Backward-compatible fallback access key variable |
-| `AWS_SECRET_ACCESS_KEY` | No | Backward-compatible fallback secret key variable |
-| `SES_FROM_EMAIL` | No | Verified sender email for SES |
-| `RESEND_API_KEY` | No | Fallback provider API key (used when SES is unavailable) |
-| `CRON_SECRET` | No | Shared secret for invoking cron-triggered routes (e.g. weekly summary) |
-| `NEXT_PUBLIC_SENTRY_DSN` | No | Sentry DSN — intentionally exposed to the browser; the only `NEXT_PUBLIC_*` value in the app |
+Locally, the App reads `apps/web/.env`, the API reads `apps/api/.env` and Prisma commands read `packages/db/.env`. Each committed `.env.example` lists its variables, says which are required and what happens when an optional one is unset; the API validates its own at startup (`apps/api/src/config/env.schema.ts`). Two rules span packages: `AUTH_SECRET` must be the same in the App and the API, and `API_URL` is read at build time, so changing it needs a rebuild.
 
 ### Loading mechanism (Amplify SSR)
 
@@ -689,21 +394,9 @@ A repository ruleset protects `main`: changes arrive through pull requests, the 
 
 **Post-build alias step:** Turbopack externalizes some packages (`@prisma/client`, `pg`, OpenTelemetry hooks) through hashed alias symlinks in `.next/node_modules`, with relative targets sized for the `apps/web` depth. Amplify deploys the app root flattened to `/var/task`, which breaks those links: in #67, every route using these packages failed to load. `scripts/materialize-next-aliases.mjs` replaces the links with real copies, and the build fails if any remain. Recheck it on Next.js upgrades.
 
-### 11.4 Preview branches
+Preview branches, rollback and production migrations are procedures, in [CONTRIBUTING](../CONTRIBUTING.md#deploying-the-app).
 
-Changes to the build, package layout or deployment config are deployed to an **Amplify preview branch** before merging, because local runs don't reproduce Amplify's runtime layout:
-1. **Connect the feature branch** in Amplify. It gets its own URL, `https://<branch>.<app-id>.amplifyapp.com`.
-2. **Set branch-only overrides:** `DATABASE_URL` points at a **dev Neon branch** (never production data), and `AUTH_URL` is the preview URL.
-3. **Turn on access control** (a password) for the branch.
-4. **Verify:** the `/api/auth/*` endpoints return JSON, then a logged-in click-through.
-5. **After merging,** disconnect the preview branch.
-
-Ordinary code changes don't need a preview; CI covers them.
-
-### 11.5 Rollback and migrations
-
-- **Rollback:** Amplify's "Redeploy this version" **rebuilds** that commit with the current environment variables. A commit from before the monorepo needs `AMPLIFY_MONOREPO_APP_ROOT` removed first.
-- **Production migrations** are a separate, deliberate step, never part of the build: `pnpm --filter @freshcast/db migrate:deploy`, with the production `DATABASE_URL` set for that command only. Schema changes go through migrations, never `db push` (see CONTRIBUTING).
+---
 
 ---
 

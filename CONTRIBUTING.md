@@ -78,18 +78,22 @@ Recommended checklist:
 - [ ] `pnpm test`
 - [ ] `pnpm build`
 - [ ] Manual smoke test for affected user flow
-- [ ] For changes to the build, package layout or deployment config: verified on an Amplify preview branch (see [Architecture §11.4](docs/ARCHITECTURE.md#114-preview-branches))
+- [ ] For changes to the build, package layout or deployment config: verified on an Amplify preview branch (see [Preview branches](#preview-branches))
 
 ## Documentation sync requirements
 
 When code changes behavior, update matching docs in the same PR.
 
+Docs record what the code can't: decisions, conventions, gotchas that span files, and procedures. Don't restate file trees, schemas, environment variable lists or config; link to the file instead. Describe the system as it is now and leave history to the CHANGELOG and the ADRs.
+
 | File | Update when |
 |---|---|
-| `README.md` | Entrypoint-level feature list, setup, stack, or links change |
-| `docs/ARCHITECTURE.md` | Architecture, services, data model, or runtime flow changes |
-| `docs/API.md` | API routes, request/response contracts, or auth requirements change |
-| `docs/adr/` | A significant architectural decision is made |
+| `README.md` | The pitch, setup, scope or doc links change |
+| `docs/ARCHITECTURE.md` | The system's structure, a cross-cutting convention, an algorithm or the security model changes |
+| `docs/API.md` | A Legacy route is deleted: remove its entry, and delete the file with the last one |
+| `CONTRIBUTING.md` | A procedure changes (branching, PRs, migrations, deploys, secrets, rollback) |
+| A comment beside the setting | The reason behind a CI, Docker, Amplify or CDK setting changes |
+| `docs/adr/` | A decision is hard to reverse, surprising without context, and the result of a real trade-off |
 | `CHANGELOG.md` | User-visible shipped behavior changes |
 | `GLOSSARY.md` | A domain term is added, renamed or sharpened |
 | `docs/TESTING.md` | Test tooling, fixtures or how a kind of test is written changes |
@@ -102,7 +106,7 @@ ADR rule:
 
 ## Workspace
 
-This is a pnpm workspace built with Turborepo; [Architecture §2.2](docs/ARCHITECTURE.md#22-project-structure) shows the layout, and each package's `CLAUDE.md` holds its conventions.
+This is a pnpm workspace built with Turborepo; [Architecture §2](docs/ARCHITECTURE.md#2-system-architecture) shows the layout, and each package's `CLAUDE.md` holds its conventions.
 
 Run tasks from the repo root: `pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm typecheck` and `pnpm test` run the task in every package through Turborepo, which caches results and skips unchanged packages. To target one package: `pnpm --filter @freshcast/web <script>`.
 
@@ -236,5 +240,25 @@ git pull
 git branch -d <your-branch>
 ```
 
-Merges to `main` deploy to production through AWS Amplify (see [Architecture §11](docs/ARCHITECTURE.md#11-build-and-deployment)).
+Merges to `main` deploy the App to production through AWS Amplify (see [Deploying the App](#deploying-the-app)).
+
+## Deploying the App
+
+Amplify builds and deploys every merge to `main` ([Architecture §11.3](docs/ARCHITECTURE.md#113-aws-amplify-production)). The API deploys through CI (see [Infrastructure](#infrastructure-aws-cdk)), and production migrations are a separate step (see [Database schema changes](#database-schema-changes)).
+
+### Preview branches
+
+Changes to the build, package layout or deployment config are deployed to an **Amplify preview branch** before merging, because local runs don't reproduce Amplify's runtime layout:
+
+1. **Connect the feature branch** in Amplify. It gets its own URL, `https://<branch>.<app-id>.amplifyapp.com`.
+2. **Set branch-only overrides:** `DATABASE_URL` points at a **dev Neon branch** (never production data), and `AUTH_URL` is the preview URL.
+3. **Turn on access control** (a password) for the branch.
+4. **Verify:** the `/api/auth/*` endpoints return JSON, then a logged-in click-through.
+5. **After merging,** disconnect the preview branch.
+
+Ordinary code changes don't need a preview; CI covers them.
+
+### Rollback
+
+Amplify's "Redeploy this version" **rebuilds** that commit with the current environment variables. A commit from before the monorepo needs `AMPLIFY_MONOREPO_APP_ROOT` removed first.
 
