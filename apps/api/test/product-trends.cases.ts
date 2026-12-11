@@ -1,10 +1,9 @@
 // Characterisation cases for the Product list's 7-day figures (ADR-023 §2).
 //
-// Two suites run them: the Legacy API's `getProductDailyHistory`
-// (apps/web/src/services/__tests__/product-daily-history.characterisation.test.ts)
-// and the API's GET /products (test/products.e2e-spec.ts). Both must give
-// `expected`. This file has no imports so both apps can load it. When the
-// Legacy route is deleted (#36), its suite goes and this file stays.
+// The API runs them through GET /products (test/products.e2e-spec.ts) and
+// src/products/product-trends.test.ts. They were first checked against the
+// Legacy `getProductDailyHistory`, deleted with the Legacy dashboard in #39,
+// so `expected` is the Legacy output.
 
 export const TREND_CASES = {
   timezone: "Australia/Melbourne",
