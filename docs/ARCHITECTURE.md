@@ -674,7 +674,7 @@ On a pull request, a `changes` job (`dorny/paths-filter`) first sorts the change
 
 A second job, `scope-guard`, runs `main`'s copy of `scripts/check-ui-scope.mjs` against `main`'s `.github/ui-paths`: on `ui/*` branches it fails the pull request if any changed path falls outside the list, if an allowed file gains a `"use server"` directive, or if a changed line touches auth, Prisma, S3, the session or a redirect; it passes immediately on every other branch. `scope-guard.yml` runs the same check as `scope-guard-main` through `pull_request_target`, and both are required checks, so a pull request that edits `ci.yml` can't skip it. The same script backs a fail-closed Claude Code `PreToolUse` hook (`.claude/settings.json`) that blocks out-of-scope edits on `ui/*` branches as they happen. See [CONTRIBUTING](../CONTRIBUTING.md#ui-only-branches).
 
-A repository ruleset protects `main`: changes arrive through pull requests, the CI `check`, `storybook`, `e2e`, `api-e2e` and `scope-guard` jobs and the `pr-body` check must pass (or be skipped because their area didn't change), and force-pushes and branch deletion are blocked.
+A repository ruleset protects `main`: changes arrive through pull requests, the CI `check`, `storybook`, `e2e`, `api-e2e` and `scope-guard` jobs and the `pr-body` check must pass (or be skipped because their area didn't change, or for `pr-body`, because Dependabot opened the pull request), and force-pushes and branch deletion are blocked.
 
 ### 11.3 AWS Amplify (production)
 

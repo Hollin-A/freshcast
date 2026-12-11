@@ -13,6 +13,11 @@ permissions:
 
 jobs:
   pr-body:
+    # Dependabot can't fill in the template. Skipping counts as passing for
+    # the required check. This matches the PR's author, not the actor, so a
+    # person re-running or editing the PR doesn't skip it, and an author can't
+    # rename themselves to dependabot[bot].
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
 
     steps:
