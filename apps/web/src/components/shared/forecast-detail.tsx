@@ -6,11 +6,12 @@ import { SectionLabel } from "@/components/ui/section-label";
 interface ForecastDetailProps {
   product: string;
   predictedQuantity: number;
-  unit: string | null;
+  unit?: string;
   confidence: number;
   forecastDate: string;
+  /** The Week-ahead forecast, tomorrow first. */
   weeklyData?: {
-    daily: { date: string; dayOfWeek: string; predictedQuantity: number }[];
+    days: { date: string; quantity: number }[];
   };
   pastWeek?: number[];
   breakdown?: {
@@ -42,13 +43,13 @@ export function ForecastDetail({
 
   const confidencePct = Math.round(confidence * 100);
   const unitLabel = unit || "units";
-  const forecastDays = weeklyData?.daily ?? [];
+  const forecastDays = weeklyData?.days ?? [];
   const pastDays = pastWeek ?? [];
 
   // Build 14-day chart data: 7 past (actual) + 7 forecast
   const allBars = [
     ...pastDays.map((v) => ({ value: v, type: "past" as const })),
-    ...forecastDays.map((d) => ({ value: d.predictedQuantity, type: "forecast" as const })),
+    ...forecastDays.map((d) => ({ value: d.quantity, type: "forecast" as const })),
   ];
   const chartMax = Math.max(...allBars.map((b) => b.value), 1);
 
@@ -60,7 +61,10 @@ export function ForecastDetail({
         return d.toLocaleDateString("en-US", { weekday: "short" }).slice(0, 2);
       })
     : [];
-  const forecastLabels = forecastDays.map((d) => d.dayOfWeek.slice(0, 2));
+  // A YYYY-MM-DD date's weekday, read in UTC so the viewer's timezone can't shift it.
+  const forecastLabels = forecastDays.map((d) =>
+    new Date(`${d.date}T00:00:00.000Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }).slice(0, 2)
+  );
   const allLabels = [...pastLabels, ...forecastLabels];
 
   // Compute buffer suggestion from variance of past data
