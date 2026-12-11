@@ -90,6 +90,8 @@
   --color-surface-information: var(--surface-information);
   --color-surface-inverse: var(--surface-inverse);
   --color-surface-inverse-raised: var(--surface-inverse-raised);
+  --color-surface-disabled: var(--surface-disabled);
+  --color-surface-scrim: var(--surface-scrim);
 
   /* Border */
   --color-border-primary: var(--border-primary);
@@ -101,6 +103,8 @@
   --color-border-success: var(--border-success);
   --color-border-warning: var(--border-warning);
   --color-border-information: var(--border-information);
+  --color-border-input: var(--border-input);
+  --color-border-control: var(--border-control);
 
   /* Icon */
   --color-icon-primary: var(--icon-primary);
@@ -116,6 +120,8 @@
   --color-button-surface-gray: var(--button-surface-gray);
   --color-button-surface-gray-hover: var(--button-surface-gray-hover);
   --color-button-surface-gray-pressed: var(--button-surface-gray-pressed);
+  --color-button-surface-none-hover: var(--button-surface-none-hover);
+  --color-button-surface-none-pressed: var(--button-surface-none-pressed);
   --color-button-surface-outline: var(--button-surface-outline);
   --color-button-surface-outline-hover: var(--button-surface-outline-hover);
   --color-button-surface-outline-pressed: var(--button-surface-outline-pressed);
@@ -265,6 +271,8 @@
   --surface-information: var(--colors-information-50);
   --surface-inverse: var(--colors-primary-800); /* derived, not in Figma */
   --surface-inverse-raised: var(--colors-primary-700); /* derived, not in Figma */
+  --surface-disabled: var(--colors-neutrals-100);
+  --surface-scrim: rgb(0 0 0 / 0.4); /* derived, not in Figma: the dimmed page behind a dialog */
 
   /* Border */
   --border-primary: var(--colors-neutrals-200);
@@ -276,6 +284,8 @@
   --border-success: var(--colors-success-200);
   --border-warning: var(--colors-warning-200);
   --border-information: var(--colors-information-200);
+  --border-input: var(--colors-neutrals-default); /* derived, not in Figma: a text field's edge, which needs 3:1 (Border primary is 1.2:1) */
+  --border-control: var(--colors-neutrals-600); /* derived, not in Figma: an unselected checkbox or radio, as Figma draws them */
 
   /* Icon */
   --icon-primary: var(--colors-neutrals-800);
@@ -291,6 +301,8 @@
   --button-surface-gray: var(--colors-neutrals-100);
   --button-surface-gray-hover: var(--colors-neutrals-200);
   --button-surface-gray-pressed: var(--colors-neutrals-300); /* derived, not in Figma */
+  --button-surface-none-hover: var(--colors-neutrals-300);
+  --button-surface-none-pressed: var(--colors-neutrals-400); /* derived, not in Figma */
   --button-surface-outline: var(--colors-white);
   --button-surface-outline-hover: var(--colors-neutrals-50);
   --button-surface-outline-pressed: var(--colors-neutrals-100); /* derived, not in Figma */
@@ -349,6 +361,8 @@
   --surface-information: var(--colors-information-900);
   --surface-inverse: var(--colors-primary-800);
   --surface-inverse-raised: var(--colors-primary-700);
+  --surface-disabled: var(--colors-neutrals-700); /* derived, not in Figma: Figma has no dark value */
+  --surface-scrim: rgb(0 0 0 / 0.6);
 
   /* Border */
   --border-primary: var(--colors-neutrals-600);
@@ -360,6 +374,8 @@
   --border-success: var(--colors-success-800);
   --border-warning: var(--colors-warning-800);
   --border-information: var(--colors-information-800);
+  --border-input: var(--colors-neutrals-default);
+  --border-control: var(--colors-neutrals-400);
 
   /* Icon */
   --icon-primary: var(--colors-neutrals-100);
@@ -375,6 +391,8 @@
   --button-surface-gray: var(--colors-neutrals-700);
   --button-surface-gray-hover: var(--colors-neutrals-700);
   --button-surface-gray-pressed: var(--colors-neutrals-600);
+  --button-surface-none-hover: var(--colors-neutrals-700); /* derived, not in Figma: Figma has no dark value */
+  --button-surface-none-pressed: var(--colors-neutrals-600);
   --button-surface-outline: var(--colors-neutrals-700);
   --button-surface-outline-hover: var(--colors-neutrals-600); /* derived, not in Figma */
   --button-surface-outline-pressed: var(--colors-neutrals-default);
