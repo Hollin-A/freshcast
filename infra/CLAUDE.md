@@ -1,6 +1,6 @@
 # infra: AWS infrastructure (CDK)
 
-The API's AWS resources as AWS CDK code (ADR-021). [Architecture §12](../docs/ARCHITECTURE.md#12-infrastructure) describes the stacks; [CONTRIBUTING](../CONTRIBUTING.md#infrastructure-aws-cdk) covers access, diff and the one-time setup.
+The API's AWS resources as AWS CDK code (ADR-021). [Architecture §11](../docs/ARCHITECTURE.md#11-build-and-deployment) maps the stacks and the rules that span them; [CONTRIBUTING](../CONTRIBUTING.md#infrastructure-aws-cdk) covers access, diff and the one-time setup.
 
 ## Conventions
 

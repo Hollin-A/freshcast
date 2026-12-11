@@ -477,7 +477,7 @@ jobs:
           cache-from: type=gha,scope=api-image
 
       # The ECR lifecycle rule keeps the last 10 images with this tag, so the
-      # running image and its rollbacks can't expire (ARCHITECTURE §12.4).
+      # running image and its rollbacks can't expire (infra/lib/shared-stack.ts).
       - name: Tag the image production-<sha>
         if: steps.image.outputs.tagged == 'false'
         run: |
