@@ -19,7 +19,9 @@ test.describe("log in", () => {
     await page.getByRole("button", { name: "Log in" }).click();
 
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(page.getByRole("heading", { name: "Hilltop Butchers" })).toBeVisible();
+    // Scoped to <main>, which the dashboard can briefly have twice while
+    // Next.js streams it in.
+    await expect(page.getByRole("main").getByRole("heading", { name: "Hilltop Butchers" })).toBeVisible();
   });
 
   test("a wrong password shows an error and stays on the login page", async ({ page }) => {
