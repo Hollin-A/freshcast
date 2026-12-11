@@ -202,7 +202,7 @@ Two parsers with automatic fallback, in the API's `src/sales/`; `POST /sales/par
 
 ### 6.2 Prediction Engine (ADR-006, ADR-015)
 
-`forecast-model.ts` in the API's `src/forecasts/` (still `services/prediction-engine.ts` for the Legacy dashboard): statistical demand prediction with holiday awareness.
+`forecast-model.ts` in the API's `src/forecasts/`: statistical demand prediction with holiday awareness. The Legacy weekly email keeps its own copy in `services/prediction-engine.ts` until #42.
 
 **Algorithm:** Weighted blend of weekday pattern (60%) + recent trend (40%), then holiday multiplier applied.
 - Weekday signal: average of last 4 same-weekday occurrences
@@ -215,7 +215,7 @@ Two parsers with automatic fallback, in the API's `src/sales/`; `POST /sales/par
 
 ### 6.3 Insight Generator (ADR-005, ADR-011)
 
-`src/insights/` in the API (still `services/insight-generator.ts` for the Legacy dashboard): LLM-powered with template fallback.
+`src/insights/` in the API: LLM-powered with template fallback.
 
 **LLM mode:** Sends aggregated analytics data to Claude, asks for 3-5 natural language insights as JSON. Cached in DB with `generationMethod: "llm"`.
 

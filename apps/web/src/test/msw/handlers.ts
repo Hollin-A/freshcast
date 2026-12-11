@@ -43,7 +43,7 @@ function toRecord(p: Scenario["products"][number]): ProductRecord {
 }
 
 export function createHandlers(scenario: Scenario = onboarded) {
-  const { business, products, sales, dashboard, dayForecast } = scenario;
+  const { business, products, sales, dashboard } = scenario;
   const findProduct = (id: string) => products.find((p) => p.id === id);
 
   return [
@@ -83,12 +83,6 @@ export function createHandlers(scenario: Scenario = onboarded) {
 
     // Dashboard: served by the API's GET /dashboard (#39).
     http.get("/api/dashboard", () => HttpResponse.json(dashboard)),
-    // Predictions: Legacy, with no App caller (#39 deletes it).
-    http.get("/api/predictions", () =>
-      dayForecast
-        ? ok(dayForecast)
-        : fail(422, "INSUFFICIENT_DATA", "Log at least 5 days of sales to see predictions"),
-    ),
 
     // Products: served by the API (#36), so plain resources and Problem
     // Details. Like the API, a name differing only in case is a conflict.
