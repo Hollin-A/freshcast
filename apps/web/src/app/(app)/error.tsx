@@ -17,8 +17,8 @@ export default function AppError({
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
-      <div className="max-w-sm w-full rounded-2xl border border-border-primary bg-surface-container-layer-1 p-10 text-center">
-        <p className="font-serif text-lg font-medium text-text-headings mb-2">Something went wrong</p>
+      <div className="max-w-sm w-full rounded-lg border border-border-primary bg-surface-container-layer-1 p-10 text-center">
+        <p className="text-lg font-medium text-text-headings mb-2">Something went wrong</p>
         <p className="text-sm text-text-body mb-6">
           {error.message || "An unexpected error occurred. Please try again."}
         </p>

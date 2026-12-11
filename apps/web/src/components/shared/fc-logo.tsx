@@ -20,7 +20,7 @@ export function FCLogo({ size = 20 }: FCLogoProps) {
     <div className="inline-flex items-center gap-2">
       <FCMark size={size + 4} />
       <span
-        className="font-serif font-semibold tracking-tight text-text-headings"
+        className="font-semibold tracking-tight text-text-headings"
         style={{ fontSize: size }}
       >
         Freshcast

@@ -14,11 +14,11 @@ export function AuthShell({ title, subtitle, children, footer }: AuthShellProps)
         <FCLogo />
       </div>
       <div className="flex flex-1 flex-col pt-5">
-        <h1 className="mt-10 font-serif text-[34px] font-medium leading-[1.05] tracking-tight text-text-headings">
+        <h1 className="mt-10 text-display-sm font-medium leading-[1.05] tracking-tight text-text-headings">
           {title}
         </h1>
         {subtitle && (
-          <p className="mt-2.5 max-w-[300px] text-[15px] leading-relaxed text-text-body">
+          <p className="mt-2.5 max-w-[300px] text-body-md leading-relaxed text-text-body">
             {subtitle}
           </p>
         )}

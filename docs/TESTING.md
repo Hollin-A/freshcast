@@ -35,7 +35,8 @@ Stories (`*.stories.tsx`, beside the component) catalogue the components in `com
 - Add a `play` function for behaviour worth checking, querying by role or label as in component tests.
 - `pnpm --filter @freshcast/web storybook` opens Storybook at http://localhost:6006.
 - `pnpm test:storybook` runs every story in headless Chromium, once per Appearance. It needs Chromium once: `pnpm --filter @freshcast/web exec playwright install chromium`.
-- Accessibility checks report violations without failing the run until the new Brand lands (#98).
+- Any accessibility violation fails the run, in both Appearances. An exception covers one story or one rule only (`parameters.a11y`), with a comment linking an open issue.
+- axe checks text contrast only. `src/test/brand-contrast.test.ts` (a unit test) reads `packages/brand/brand.css` and checks a declared list of token pairs in both Appearances: 4.5:1 for text, 3:1 for focus, control borders and data. Add a pair when a component puts a role on a surface the list doesn't have yet.
 
 ## Playwright journeys (web)
 

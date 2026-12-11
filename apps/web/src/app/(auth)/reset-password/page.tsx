@@ -4,7 +4,7 @@ import { ResetPasswordForm } from "./reset-password-form";
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl" />}>
+    <Suspense fallback={<Skeleton className="h-64 w-full rounded-lg" />}>
       <ResetPasswordForm />
     </Suspense>
   );

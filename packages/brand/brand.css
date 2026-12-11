@@ -1,21 +1,63 @@
 /* The Brand's tokens (ADR-024). Figma is the design reference and this file
-   is canonical for code: a Brand change edits values here only. Components
-   use only these semantic tokens, never a palette value, so every token has
-   a light value in :root and a dark value under [data-appearance="dark"].
-   Each app imports this file after Tailwind and keeps its own fonts.
+   is canonical for code: a Brand change edits values here only.
 
-   Token names are Figma's semantic role names, full path, lowercase and
-   hyphenated (Surface/page -> --surface-page). Tokens marked "collision"
-   still carry their old name: they share a Figma role with a token of a
-   different value, so they move to that role when #98 changes the values. */
+   - Raw colour scales live in :root and generate no utilities, so components
+     can't reach for a palette value.
+   - Semantic roles point at the scales, with a light value in :root and a
+     dark value under [data-appearance="dark"].
+   - Token names are Figma's, full path, lowercase and hyphenated
+     (Surface/page -> --surface-page, Nutrals -> neutrals).
+   - A role Figma doesn't have is marked "derived, not in Figma". A value that
+     differs from Figma says why on its line ("deviation").
+   - Each app imports this file after Tailwind and loads Noto Sans itself as
+     --font-sans. */
 
 @custom-variant dark (&:is([data-appearance="dark"] *));
 
 @theme inline {
-  --font-heading: var(--font-serif);
-  --font-sans: var(--font-sans);
-  --font-serif: var(--font-serif);
-  --font-mono: var(--font-mono);
+  /* Only Figma's family, radius steps and colour roles exist as utilities */
+  --font-*: initial;
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale (Figma's Titel is spelled Title). Sizes and line heights only;
+     weight stays a separate utility. */
+  --text-display-lg: 2.5rem;
+  --text-display-lg--line-height: 3.5rem;
+  --text-display-md: 2.25rem;
+  --text-display-md--line-height: 3rem;
+  --text-display-sm: 2rem;
+  --text-display-sm--line-height: 2.5rem;
+  --text-title-lg: 1.5rem;
+  --text-title-lg--line-height: 2rem;
+  --text-title-md: 1.25rem;
+  --text-title-md--line-height: 1.625rem;
+  --text-title-sm: 1rem;
+  --text-title-sm--line-height: 1.375rem;
+  --text-body-lg: 1rem;
+  --text-body-lg--line-height: 1.5rem;
+  --text-body-md: 0.875rem;
+  --text-body-md--line-height: 1.25rem;
+  --text-body-sm: 0.75rem;
+  --text-body-sm--line-height: 1rem;
+  --text-label-md: 0.75rem;
+  --text-label-md--line-height: 1rem;
+  --text-button-lg: 1rem;
+  --text-button-lg--line-height: 1.5rem;
+  --text-button-md: 0.875rem;
+  --text-button-md--line-height: 1.25rem;
+  --text-button-sm: 0.75rem;
+  --text-button-sm--line-height: 1rem;
+
+  /* Corner radius (Figma's "Coner radious") */
+  --radius-*: initial;
+  --radius-xxs: 2px;
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-2xl: 32px;
+  --radius-4xl: 48px;
+  --radius-round: 1000px;
 
   /* Text */
   --color-text-headings: var(--text-headings);
@@ -23,149 +65,337 @@
   --color-text-labels: var(--text-labels);
   --color-text-action: var(--text-action);
   --color-text-on-action: var(--text-on-action);
+  --color-text-on-disabled: var(--text-on-disabled);
   --color-text-error: var(--text-error);
   --color-text-success: var(--text-success);
   --color-text-warning: var(--text-warning);
+  --color-text-information: var(--text-information);
   --color-text-highlight: var(--text-highlight);
+  --color-text-on-highlight: var(--text-on-highlight);
+  --color-text-success-inverse: var(--text-success-inverse);
+  --color-text-error-inverse: var(--text-error-inverse);
 
   /* Surface */
   --color-surface-page: var(--surface-page);
+  --color-surface-primary: var(--surface-primary);
   --color-surface-container-layer-1: var(--surface-container-layer-1);
+  --color-surface-container-layer-2: var(--surface-container-layer-2);
   --color-surface-container-layer-3: var(--surface-container-layer-3);
+  --color-surface-container-layer-4: var(--surface-container-layer-4);
+  --color-surface-container-secondary: var(--surface-container-secondary);
+  --color-surface-modal: var(--surface-modal);
+  --color-surface-error: var(--surface-error);
   --color-surface-success: var(--surface-success);
   --color-surface-warning: var(--surface-warning);
+  --color-surface-information: var(--surface-information);
   --color-surface-inverse: var(--surface-inverse);
   --color-surface-inverse-raised: var(--surface-inverse-raised);
 
   /* Border */
   --color-border-primary: var(--border-primary);
+  --color-border-separator: var(--border-separator);
   --color-border-secondary: var(--border-secondary);
+  --color-border-active: var(--border-active);
   --color-border-focus: var(--border-focus);
   --color-border-error: var(--border-error);
   --color-border-success: var(--border-success);
   --color-border-warning: var(--border-warning);
+  --color-border-information: var(--border-information);
+
+  /* Icon */
+  --color-icon-primary: var(--icon-primary);
+  --color-icon-empty: var(--icon-empty);
 
   /* Button */
   --color-button-surface-primary: var(--button-surface-primary);
   --color-button-surface-primary-hover: var(--button-surface-primary-hover);
+  --color-button-surface-primary-pressed: var(--button-surface-primary-pressed);
+  --color-button-surface-secondary: var(--button-surface-secondary);
+  --color-button-surface-secondary-hover: var(--button-surface-secondary-hover);
+  --color-button-surface-secondary-pressed: var(--button-surface-secondary-pressed);
+  --color-button-surface-gray: var(--button-surface-gray);
+  --color-button-surface-gray-hover: var(--button-surface-gray-hover);
+  --color-button-surface-gray-pressed: var(--button-surface-gray-pressed);
+  --color-button-surface-outline: var(--button-surface-outline);
+  --color-button-surface-outline-hover: var(--button-surface-outline-hover);
+  --color-button-surface-outline-pressed: var(--button-surface-outline-pressed);
   --color-button-surface-destructive: var(--button-surface-destructive);
+  --color-button-surface-destructive-hover: var(--button-surface-destructive-hover);
+  --color-button-surface-destructive-pressed: var(--button-surface-destructive-pressed);
+  --color-button-text-primary-on-action: var(--button-text-primary-on-action);
+  --color-button-text-normal-on-action: var(--button-text-normal-on-action);
+  --color-button-text-secondary-on-action: var(--button-text-secondary-on-action);
+
+  /* NavBar */
+  --color-navbar-container-surface: var(--navbar-container-surface);
+  --color-navbar-normal: var(--navbar-normal);
+  --color-navbar-active: var(--navbar-active);
+  --color-navbar-active-surface: var(--navbar-active-surface);
+  --color-navbar-primaryaction-normal: var(--navbar-primaryaction-normal);
+  --color-navbar-primaryaction-active: var(--navbar-primaryaction-active);
 
   /* Data */
   --color-data-bar: var(--data-bar);
   --color-data-highlight: var(--data-highlight);
   --color-data-track: var(--data-track);
-
-  /* Collisions: old names until #98 */
-  --color-soft-foreground: var(--soft-foreground);
-  --color-primary-strong: var(--primary-strong);
-  --color-success-foreground: var(--success-foreground);
-  --color-warning-foreground: var(--warning-foreground);
-  --color-inverse-foreground: var(--inverse-foreground);
-  --color-inverse-success: var(--inverse-success);
-
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-data-surface-inverse: var(--data-surface-inverse);
 }
 
 :root {
-  --radius: 0.75rem;
+  /* Raw scales */
+  --colors-white: #FFFFFF;
+  --colors-black: #000000;
+
+  --colors-primary-50: #F7FAF5;
+  --colors-primary-100: #F3FCEF;
+  --colors-primary-200: #DFF6D6;
+  --colors-primary-300: #C1EFAE;
+  --colors-primary-400: #AAD998;
+  --colors-primary-default: #518242;
+  --colors-primary-600: #416835;
+  --colors-primary-700: #314E28;
+  --colors-primary-800: #20341A;
+  --colors-primary-900: #101A0D;
+
+  --colors-neutrals-50: #FAFAFA;
+  --colors-neutrals-100: #F1F1F1;
+  --colors-neutrals-200: #E7E8E7;
+  --colors-neutrals-300: #CFCFCF;
+  --colors-neutrals-400: #9FA09F;
+  --colors-neutrals-default: #6F706F;
+  --colors-neutrals-600: #3F413F;
+  --colors-neutrals-700: #262626;
+  --colors-neutrals-800: #171817;
+  --colors-neutrals-900: #121212;
+
+  --colors-secondary-orange-50: #FFF6EB;
+  --colors-secondary-orange-100: #FDEDD5;
+  --colors-secondary-orange-200: #FBDAAC;
+  --colors-secondary-orange-300: #F9C882;
+  --colors-secondary-orange-400: #F7B559;
+  --colors-secondary-orange-default: #F5A32F;
+  --colors-secondary-orange-600: #D97F01;
+  --colors-secondary-orange-700: #93621C;
+  --colors-secondary-orange-800: #624113;
+  --colors-secondary-orange-900: #312109;
+
+  --colors-secondary-yellow-50: #FDFDF4;
+  --colors-secondary-yellow-100: #FAFBE7;
+  --colors-secondary-yellow-200: #F6F7D0;
+  --colors-secondary-yellow-300: #F1F2B8;
+  --colors-secondary-yellow-400: #EDEEA1;
+  --colors-secondary-yellow-default: #E8EA89;
+  --colors-secondary-yellow-600: #BABB6E;
+  --colors-secondary-yellow-700: #8B8C52;
+  --colors-secondary-yellow-800: #5D5E37;
+  --colors-secondary-yellow-900: #2E2F1B;
+
+  --colors-error-50: #FDEAEA;
+  --colors-error-100: #F9D4D5;
+  --colors-error-200: #F3A9AB;
+  --colors-error-300: #EE7F80;
+  --colors-error-400: #E85456;
+  --colors-error-default: #E2292C;
+  --colors-error-600: #B52123;
+  --colors-error-700: #88191A;
+  --colors-error-800: #5A1012;
+  --colors-error-900: #2D0809;
+
+  --colors-success-50: #E6F4E9;
+  --colors-success-100: #CCE8D2;
+  --colors-success-200: #99D0A5;
+  --colors-success-300: #66B978;
+  --colors-success-400: #33A14B;
+  --colors-success-default: #008A1E;
+  --colors-success-600: #006E18;
+  --colors-success-700: #005312;
+  --colors-success-800: #00370C;
+  --colors-success-900: #001C06;
+
+  --colors-warning-50: #F9EFE6;
+  --colors-warning-100: #F2DECC;
+  --colors-warning-200: #E4BD99;
+  --colors-warning-300: #D79D66;
+  --colors-warning-400: #C97C33;
+  --colors-warning-default: #BC5B00;
+  --colors-warning-600: #964900;
+  --colors-warning-700: #713700;
+  --colors-warning-800: #4B2400;
+  --colors-warning-900: #261200;
+
+  --colors-information-50: #EBF1FD;
+  --colors-information-100: #D6E2F9;
+  --colors-information-200: #ADC5F3;
+  --colors-information-300: #83A9EE;
+  --colors-information-400: #5A8CE8;
+  --colors-information-default: #316FE2;
+  --colors-information-600: #2759B5;
+  --colors-information-700: #1D4388;
+  --colors-information-800: #142C5A;
+  --colors-information-900: #0A162D;
 
   /* Text */
-  --text-headings: #1E1A14;
-  --text-body: #7A6F5E;
-  --text-labels: #A89B85;
-  --text-action: #B5553A;
-  --text-on-action: #FFF8EC;
-  --text-error: #B5553A; /* derived, not in Figma */
-  --text-success: #6B7A3A;
-  --text-warning: #C69840;
-  --text-highlight: #D48A5E; /* derived, not in Figma */
+  --text-headings: var(--colors-neutrals-800);
+  --text-body: var(--colors-neutrals-default);
+  --text-labels: var(--colors-neutrals-default);
+  --text-action: var(--colors-primary-600); /* deviation: Figma's primary-default is 4.35:1 on the page */
+  --text-on-action: var(--colors-white);
+  --text-on-disabled: var(--colors-neutrals-400);
+  --text-error: var(--colors-error-600); /* derived, not in Figma */
+  --text-success: var(--colors-success-600); /* deviation: Figma's success-default is 4.32:1 on the page */
+  --text-warning: var(--colors-warning-600); /* deviation: Figma's warning-default is 4.34:1 on the page */
+  --text-information: var(--colors-information-600); /* deviation: Figma's information-default is 4.47:1 on the page */
+  --text-highlight: var(--colors-secondary-orange-default); /* derived, not in Figma */
+  --text-on-highlight: var(--colors-neutrals-800); /* derived, not in Figma */
+  --text-success-inverse: var(--colors-success-200); /* derived, not in Figma */
+  --text-error-inverse: var(--colors-error-200); /* derived, not in Figma */
 
   /* Surface */
-  --surface-page: #F5EFE3;
-  --surface-container-layer-1: #FAF6EC;
-  --surface-container-layer-3: #EFE6D4;
-  --surface-success: #6B7A3A;
-  --surface-warning: #C69840;
-  --surface-inverse: #1E1A14; /* derived, not in Figma */
-  --surface-inverse-raised: #2d2418; /* derived, not in Figma */
+  --surface-page: var(--colors-neutrals-50);
+  --surface-primary: var(--colors-white);
+  --surface-container-layer-1: var(--colors-white);
+  --surface-container-layer-2: var(--colors-neutrals-50);
+  --surface-container-layer-3: var(--colors-neutrals-100);
+  --surface-container-layer-4: var(--colors-neutrals-200);
+  --surface-container-secondary: var(--colors-primary-50);
+  --surface-modal: var(--colors-white);
+  --surface-error: var(--colors-error-50); /* derived, not in Figma */
+  --surface-success: var(--colors-success-50);
+  --surface-warning: var(--colors-warning-50);
+  --surface-information: var(--colors-information-50);
+  --surface-inverse: var(--colors-primary-800); /* derived, not in Figma */
+  --surface-inverse-raised: var(--colors-primary-700); /* derived, not in Figma */
 
   /* Border */
-  --border-primary: #E4D9C1;
-  --border-secondary: #B5553A;
-  --border-focus: #B5553A; /* derived, not in Figma */
-  --border-error: #B5553A; /* derived, not in Figma */
-  --border-success: #6B7A3A;
-  --border-warning: #C69840;
+  --border-primary: var(--colors-neutrals-200);
+  --border-separator: var(--colors-neutrals-200);
+  --border-secondary: var(--colors-primary-default);
+  --border-active: var(--colors-neutrals-800);
+  --border-focus: var(--border-active); /* derived, not in Figma */
+  --border-error: var(--colors-error-200); /* derived, not in Figma */
+  --border-success: var(--colors-success-200);
+  --border-warning: var(--colors-warning-200);
+  --border-information: var(--colors-information-200);
+
+  /* Icon */
+  --icon-primary: var(--colors-neutrals-800);
+  --icon-empty: var(--colors-neutrals-400);
 
   /* Button */
-  --button-surface-primary: #B5553A;
-  --button-surface-primary-hover: #8F3F29;
-  --button-surface-destructive: #B5553A;
+  --button-surface-primary: var(--colors-primary-default);
+  --button-surface-primary-hover: var(--colors-primary-600);
+  --button-surface-primary-pressed: var(--colors-primary-700); /* derived, not in Figma */
+  --button-surface-secondary: var(--colors-primary-200);
+  --button-surface-secondary-hover: var(--colors-primary-300);
+  --button-surface-secondary-pressed: var(--colors-primary-400); /* derived, not in Figma */
+  --button-surface-gray: var(--colors-neutrals-100);
+  --button-surface-gray-hover: var(--colors-neutrals-200);
+  --button-surface-gray-pressed: var(--colors-neutrals-300); /* derived, not in Figma */
+  --button-surface-outline: var(--colors-white);
+  --button-surface-outline-hover: var(--colors-neutrals-50);
+  --button-surface-outline-pressed: var(--colors-neutrals-100); /* derived, not in Figma */
+  --button-surface-destructive: var(--colors-error-default);
+  --button-surface-destructive-hover: var(--colors-error-600);
+  --button-surface-destructive-pressed: var(--colors-error-700); /* derived, not in Figma */
+  --button-text-primary-on-action: var(--colors-white);
+  --button-text-normal-on-action: var(--colors-neutrals-800);
+  --button-text-secondary-on-action: var(--colors-primary-700);
+
+  /* NavBar */
+  --navbar-container-surface: var(--colors-white);
+  --navbar-normal: var(--colors-neutrals-default);
+  --navbar-active: var(--colors-neutrals-800);
+  --navbar-active-surface: var(--colors-neutrals-100);
+  --navbar-primaryaction-normal: var(--colors-primary-default);
+  --navbar-primaryaction-active: var(--colors-neutrals-800);
 
   /* Data */
-  --data-bar: #A89B85; /* derived, not in Figma */
-  --data-highlight: #B5553A; /* derived, not in Figma */
-  --data-track: #EFE6D4; /* derived, not in Figma */
-
-  /* Collisions */
-  --soft-foreground: #3B342A; /* collision: -> --text-headings in #98 */
-  --primary-strong: #8F3F29; /* collision: -> --text-action in #98 */
-  --success-foreground: #4D5928; /* collision: -> --text-success in #98 */
-  --warning-foreground: #8A6520; /* collision: -> --text-warning in #98 */
-  --inverse-foreground: #F5EFE3; /* collision: -> --text-on-action in #98 */
-  --inverse-success: #C7CDA8; /* collision: -> --text-success in #98 */
+  --data-bar: var(--colors-neutrals-default); /* derived, not in Figma */
+  --data-highlight: var(--colors-primary-default); /* derived, not in Figma */
+  --data-track: var(--colors-neutrals-100); /* derived, not in Figma */
+  --data-surface-inverse: var(--colors-primary-400); /* derived, not in Figma */
 }
 
 [data-appearance="dark"] {
   /* Text */
-  --text-headings: #F5EFE3;
-  --text-body: #A89B85;
-  --text-labels: #7A6F5E;
-  --text-action: #D48A5E;
-  --text-on-action: #1E1A14;
-  --text-error: #B5553A;
-  --text-success: #A3B06A;
-  --text-warning: #C69840;
-  --text-highlight: #D48A5E;
+  --text-headings: var(--colors-neutrals-100);
+  --text-body: var(--colors-neutrals-400);
+  --text-labels: var(--colors-neutrals-400);
+  --text-action: var(--colors-primary-400);
+  --text-on-action: var(--colors-white);
+  --text-on-disabled: var(--colors-neutrals-400);
+  --text-error: var(--colors-error-300); /* error-400 is 4.26:1 on layer 2 */
+  --text-success: var(--colors-success-400); /* deviation: Figma's success-default is 3.69:1 on layer 1 */
+  --text-warning: var(--colors-warning-400); /* deviation: Figma's warning-default is 3.68:1 on layer 1 */
+  --text-information: var(--colors-information-400); /* deviation: Figma's information-default is 3.57:1 on layer 1 */
+  --text-highlight: var(--colors-secondary-orange-default);
+  --text-on-highlight: var(--colors-neutrals-800);
+  --text-success-inverse: var(--colors-success-200);
+  --text-error-inverse: var(--colors-error-200);
 
-  /* Surface */
-  --surface-page: #1E1A14;
-  --surface-container-layer-1: #2d2418;
-  --surface-container-layer-3: #3B342A;
-  --surface-success: #A3B06A;
-  --surface-warning: #C69840;
-  --surface-inverse: #2d2418;
-  --surface-inverse-raised: #3B342A;
+  /* Surface. Figma's dark container layers are elevation greys between
+     neutrals-800 and -700, not steps on a scale. */
+  --surface-page: var(--colors-neutrals-900);
+  --surface-primary: var(--colors-neutrals-800);
+  --surface-container-layer-1: #1E1E1E;
+  --surface-container-layer-2: #252525;
+  --surface-container-layer-3: #2C2C2C;
+  --surface-container-layer-4: #333333;
+  --surface-container-secondary: var(--colors-neutrals-700);
+  --surface-modal: var(--colors-neutrals-800);
+  --surface-error: var(--colors-error-900);
+  --surface-success: var(--colors-success-900);
+  --surface-warning: var(--colors-warning-900);
+  --surface-information: var(--colors-information-900);
+  --surface-inverse: var(--colors-primary-800);
+  --surface-inverse-raised: var(--colors-primary-700);
 
   /* Border */
-  --border-primary: rgba(245, 239, 227, 0.1);
-  --border-secondary: #D48A5E;
-  --border-focus: #D48A5E;
-  --border-error: #B5553A;
-  --border-success: #A3B06A;
-  --border-warning: #C69840;
+  --border-primary: var(--colors-neutrals-600);
+  --border-separator: var(--colors-neutrals-700);
+  --border-secondary: var(--colors-primary-default);
+  --border-active: var(--colors-neutrals-200);
+  --border-focus: var(--border-active);
+  --border-error: var(--colors-error-800);
+  --border-success: var(--colors-success-800);
+  --border-warning: var(--colors-warning-800);
+  --border-information: var(--colors-information-800);
+
+  /* Icon */
+  --icon-primary: var(--colors-neutrals-100);
+  --icon-empty: var(--colors-neutrals-600);
 
   /* Button */
-  --button-surface-primary: #D48A5E;
-  --button-surface-primary-hover: #E7A882;
-  --button-surface-destructive: #B5553A;
+  --button-surface-primary: var(--colors-primary-default);
+  --button-surface-primary-hover: var(--colors-primary-600);
+  --button-surface-primary-pressed: var(--colors-primary-700);
+  --button-surface-secondary: rgb(193 239 174 / 0.12);
+  --button-surface-secondary-hover: rgb(193 239 174 / 0.2); /* derived, not in Figma */
+  --button-surface-secondary-pressed: rgb(193 239 174 / 0.28);
+  --button-surface-gray: var(--colors-neutrals-700);
+  --button-surface-gray-hover: var(--colors-neutrals-700);
+  --button-surface-gray-pressed: var(--colors-neutrals-600);
+  --button-surface-outline: var(--colors-neutrals-700);
+  --button-surface-outline-hover: var(--colors-neutrals-600); /* derived, not in Figma */
+  --button-surface-outline-pressed: var(--colors-neutrals-default);
+  --button-surface-destructive: var(--colors-error-default);
+  --button-surface-destructive-hover: var(--colors-error-600);
+  --button-surface-destructive-pressed: var(--colors-error-700);
+  --button-text-primary-on-action: var(--colors-white);
+  --button-text-normal-on-action: var(--colors-neutrals-300);
+  --button-text-secondary-on-action: var(--colors-primary-400);
+
+  /* NavBar */
+  --navbar-container-surface: #1E1E1E;
+  --navbar-normal: var(--colors-neutrals-400); /* deviation: Figma's neutrals-default is 3.35:1 on the bar */
+  --navbar-active: var(--colors-neutrals-50);
+  --navbar-active-surface: #2C2C2C;
+  --navbar-primaryaction-normal: var(--colors-primary-default);
+  --navbar-primaryaction-active: var(--colors-neutrals-600);
 
   /* Data */
-  --data-bar: #7A6F5E;
-  --data-highlight: #D48A5E;
-  --data-track: #3B342A;
-
-  /* Collisions */
-  --soft-foreground: #E4D9C1;
-  --primary-strong: #E7A882;
-  --success-foreground: #C7CDA8;
-  --warning-foreground: #E0BE77;
-  --inverse-foreground: #F5EFE3;
-  --inverse-success: #C7CDA8;
+  --data-bar: var(--colors-neutrals-400);
+  --data-highlight: var(--colors-primary-400);
+  --data-track: var(--surface-container-layer-3);
+  --data-surface-inverse: var(--colors-primary-400);
 }

@@ -29,9 +29,9 @@ export function SalesHistoryClient() {
   if (isLoading) {
     return (
       <div className="px-5 pt-14">
-        <Skeleton className="mb-1.5 h-4 w-20 rounded" />
-        <Skeleton className="mb-6 h-8 w-40 rounded" />
-        {[1, 2, 3].map((i) => <Skeleton key={i} className="mb-3 h-24 w-full rounded-2xl" />)}
+        <Skeleton className="mb-1.5 h-4 w-20 rounded-xs" />
+        <Skeleton className="mb-6 h-8 w-40 rounded-xs" />
+        {[1, 2, 3].map((i) => <Skeleton key={i} className="mb-3 h-24 w-full rounded-lg" />)}
       </div>
     );
   }
@@ -50,12 +50,12 @@ export function SalesHistoryClient() {
     <>
       <div className="px-5 pt-14 pb-2">
         <SectionLabel>Sales log</SectionLabel>
-        <h1 className="mt-1 font-serif text-[32px] font-medium tracking-tight text-text-headings">Your history</h1>
+        <h1 className="mt-1 text-display-sm font-medium tracking-tight text-text-headings">Your history</h1>
       </div>
 
       {totalEntries > 0 && (
-        <div className="mx-4 mb-4 flex items-center gap-3 rounded-2xl border border-border-primary bg-surface-container-layer-1 p-3.5">
-          <span className="font-serif text-[32px] font-medium tracking-tight leading-none text-text-action">{totalEntries}</span>
+        <div className="mx-4 mb-4 flex items-center gap-3 rounded-lg border border-border-primary bg-surface-container-layer-1 p-3.5">
+          <span className="text-display-sm font-medium tracking-tight leading-none text-text-action">{totalEntries}</span>
           <div className="flex-1">
             <p className="text-sm font-semibold text-text-headings">Entries logged</p>
             <p className="text-xs text-text-body">Keep it up.</p>
@@ -76,7 +76,7 @@ export function SalesHistoryClient() {
         <div className="px-4">
           {Array.from(grouped.entries()).map(([dateKey, dayEntries]) => (
             <div key={dateKey}>
-              <p className="mb-2.5 mt-4 font-serif text-base font-medium text-text-headings">
+              <p className="mb-2.5 mt-4 text-base font-medium text-text-headings">
                 {new Date(dateKey).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
                 {dayEntries.length > 1 && (
                   <span className="ml-2 text-xs text-text-body">· {dayEntries.length} entries</span>
@@ -84,10 +84,10 @@ export function SalesHistoryClient() {
               </p>
               <div className="flex flex-col gap-2.5">
                 {dayEntries.map((entry) => (
-                  <div key={entry.id} className="rounded-2xl border border-border-primary bg-surface-container-layer-1 p-4">
+                  <div key={entry.id} className="rounded-lg border border-border-primary bg-surface-container-layer-1 p-4">
                     <div className="mb-3 flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
-                        <span className="font-mono text-xs font-semibold text-soft-foreground">
+                        <span className="text-xs font-semibold text-text-headings">
                           {new Date(entry.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
                         </span>
                         <Badge variant={entry.inputMethod === "NATURAL_LANGUAGE" ? "default" : "success"}>
@@ -114,15 +114,15 @@ export function SalesHistoryClient() {
                       ) : (
                         <button
                           onClick={() => setConfirmingId(entry.id)}
-                          className="text-[13px] text-text-body"
+                          className="text-body-sm text-text-body"
                         >
                           •••
                         </button>
                       )}
                     </div>
                     {entry.rawInput && (
-                      <div className="mb-3 rounded-r-lg border-l-2 border-text-highlight bg-text-highlight/8 py-2.5 pl-3 pr-3">
-                        <p className="font-serif text-[13px] italic leading-relaxed text-soft-foreground">
+                      <div className="mb-3 rounded-r-md border-l-2 border-border-secondary bg-surface-container-secondary py-2.5 pl-3 pr-3">
+                        <p className="text-body-sm italic leading-relaxed text-text-headings">
                           {entry.rawInput}
                         </p>
                       </div>
@@ -131,7 +131,7 @@ export function SalesHistoryClient() {
                       {entry.items.map((item) => (
                         <div key={item.id} className="flex justify-between text-sm">
                           <span className="text-text-headings">{item.product.name}</span>
-                          <span className="font-mono text-xs font-semibold text-soft-foreground">
+                          <span className="text-xs font-semibold text-text-headings">
                             {item.quantity} <span className="font-normal text-text-labels">{item.unit || ""}</span>
                           </span>
                         </div>
