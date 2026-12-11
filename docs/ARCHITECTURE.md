@@ -141,6 +141,7 @@ During the migration (ADR-023 §3), the browser keeps calling same-origin `/api/
 | `/api/business` | `/me/business` | #36 |
 | `/api/account` | `/me` (`DELETE`) | #36 |
 | `/api/sales/*` | `/sales/*` (list, save, delete, export; `parse` since #38) | #37, #38 |
+| `/api/dashboard` | `/dashboard` | #39 |
 
 - **Switch:** a slice adds its entry in the same App deploy that moves its callers. `beforeFiles` rewrites run before the filesystem, so the entry wins over a Legacy route that still exists.
 - **Rollback:** revert the entry while the Legacy route still exists.

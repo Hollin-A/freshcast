@@ -1,18 +1,14 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { getMyBusiness } from "@/lib/server-api";
 import { DashboardClient } from "./dashboard-client";
 
 export default async function DashboardPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  const business = await prisma.business.findUnique({
-    where: { userId: session.user.id },
-    select: { name: true, onboarded: true },
-  });
-
-  if (!business?.onboarded) redirect("/onboarding");
+  const business = await getMyBusiness();
+  if (!business) redirect("/onboarding");
 
   return (
     <div className="mx-auto max-w-md pb-28">

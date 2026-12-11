@@ -76,13 +76,14 @@ export function createHandlers(scenario: Scenario = onboarded) {
       );
     }),
     http.post("/api/demo", () =>
-      dashboard.hasAnySales
+      dashboard.totalEntries > 0
         ? fail(409, "CONFLICT", "Demo data can only be loaded on an empty account")
         : ok({ message: "Demo data loaded. Your dashboard is ready." }, { status: 201 }),
     ),
 
-    // Dashboard and predictions
-    http.get("/api/dashboard", () => ok(dashboard)),
+    // Dashboard: served by the API's GET /dashboard (#39).
+    http.get("/api/dashboard", () => HttpResponse.json(dashboard)),
+    // Predictions: Legacy, with no App caller (#39 deletes it).
     http.get("/api/predictions", () =>
       dayForecast
         ? ok(dayForecast)

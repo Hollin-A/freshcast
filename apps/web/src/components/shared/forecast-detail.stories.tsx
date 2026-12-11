@@ -3,8 +3,6 @@ import preview from "#.storybook/preview";
 import { fixtureDate } from "@/test/msw/fixtures/types";
 import { ForecastDetail } from "./forecast-detail";
 
-const days = ["Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "Monday"];
-
 const meta = preview.meta({
   component: ForecastDetail,
   parameters: { layout: "fullscreen" },
@@ -15,10 +13,9 @@ const meta = preview.meta({
     confidence: 0.82,
     forecastDate: fixtureDate(1),
     weeklyData: {
-      daily: [22, 19, 24, 30, 34, 27, 18].map((predictedQuantity, i) => ({
+      days: [22, 19, 24, 30, 34, 27, 18].map((quantity, i) => ({
         date: fixtureDate(i + 1),
-        dayOfWeek: days[i],
-        predictedQuantity,
+        quantity,
       })),
     },
     pastWeek: [17, 21, 20, 26, 31, 25, 16],

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { Dashboard, Insight } from "@freshcast/shared";
 import Link from "next/link";
 import { toast } from "sonner";
 import { TrendingDown, TrendingUp } from "lucide-react";
@@ -30,7 +31,7 @@ export function DashboardClient() {
 
   if (!data) return null;
 
-  if (!data.hasAnySales) {
+  if (data.totalEntries === 0) {
     return (
       <div className="mx-4 rounded-lg border border-border-primary bg-surface-container-layer-1 p-8 text-center">
         <p className="text-lg font-medium text-text-headings">No sales logged yet</p>
@@ -77,21 +78,21 @@ export function DashboardClient() {
 
   return (
     <div className="space-y-3">
-      {selectedProduct && data.forecast && (() => {
-        const pred = data.forecast.predictions.find((p) => p.product === selectedProduct);
-        const weeklyProduct = data.weeklyForecast?.find((w) => w.product === selectedProduct);
+      {selectedProduct && data.nextDayForecast && (() => {
+        const pred = data.nextDayForecast.forecasts.find((p) => p.productId === selectedProduct);
+        const weeklyProduct = data.weekAheadForecast?.find((w) => w.productId === selectedProduct);
         if (!pred) return null;
         return (
           <ForecastDetail
             product={pred.product}
-            predictedQuantity={pred.predictedQuantity}
+            predictedQuantity={pred.quantity}
             unit={pred.unit}
             confidence={pred.confidence}
-            forecastDate={data.forecast.forecastDate}
+            forecastDate={data.nextDayForecast.date}
             weeklyData={weeklyProduct}
             pastWeek={pred.pastWeek}
             breakdown={pred.breakdown}
-            dataPoints={data.forecast.dataPoints}
+            dataPoints={data.nextDayForecast.dataPoints}
             onClose={() => setSelectedProduct(null)}
           />
         );
@@ -99,16 +100,16 @@ export function DashboardClient() {
       {data.totalEntries < 30 && (
         <PredictionProgressBar entries={data.totalEntries} />
       )}
-      {data.forecast && data.forecast.predictions.length > 0 && (
-        <ForecastHero forecast={data.forecast} onSelectProduct={setSelectedProduct} />
+      {data.nextDayForecast && data.nextDayForecast.forecasts.length > 0 && (
+        <ForecastHero forecast={data.nextDayForecast} onSelectProduct={setSelectedProduct} />
       )}
-      <TodayStatus data={data.todaySummary} />
-      <WeekStory data={data.weekSummary} />
+      <TodayStatus data={data.today} />
+      <WeekStory data={data.week} />
       {data.topProducts.length > 0 && (
         <TopProducts products={data.topProducts} />
       )}
       {data.insights.length > 0 && (
-        <Insights insights={data.insights} lastUpdated={data.lastUpdated} />
+        <Insights insights={data.insights} lastUpdated={data.insightsGeneratedAt} />
       )}
     </div>
   );
@@ -145,43 +146,27 @@ function ForecastHero({
   forecast,
   onSelectProduct,
 }: {
-  forecast: {
-    forecastDate: string;
-    predictions: {
-      product: string;
-      productId: string;
-      predictedQuantity: number;
-      unit: string | null;
-      confidence: number;
-      holidayAdjusted?: boolean;
-      pastWeek?: number[];
-      recentAvg?: number;
-      trend?: string;
-      breakdown?: { weekdayAvg: number; recentAvg: number; holidayMultiplier: number };
-    }[];
-    dataPoints: number;
-    holiday?: { name: string; type: string } | null;
-  };
-  onSelectProduct: (product: string) => void;
+  forecast: NonNullable<Dashboard["nextDayForecast"]>;
+  onSelectProduct: (productId: string) => void;
 }) {
-  const dateLabel = new Date(forecast.forecastDate).toLocaleDateString("en-US", {
+  const dateLabel = new Date(forecast.date).toLocaleDateString("en-US", {
     weekday: "long",
     month: "short",
     day: "numeric",
   });
 
   // Compute overall trend for subtitle
-  const trendsWithAvg = forecast.predictions
-    .filter((p) => p.recentAvg && p.recentAvg > 0)
-    .map((p) => ((p.predictedQuantity - (p.recentAvg || 0)) / (p.recentAvg || 1)) * 100);
+  const trendsWithAvg = forecast.forecasts
+    .filter((p) => p.recentAvg > 0)
+    .map((p) => ((p.quantity - p.recentAvg) / p.recentAvg) * 100);
   const avgTrend = trendsWithAvg.length > 0
     ? Math.round(trendsWithAvg.reduce((s, v) => s + v, 0) / trendsWithAvg.length)
     : 0;
 
   function handlePrepList() {
-    const lines = forecast.predictions
+    const lines = forecast.forecasts
       .slice(0, 10)
-      .map((p) => `${p.product}: ~${p.predictedQuantity} ${p.unit || "units"}`)
+      .map((p) => `${p.product}: ~${p.quantity} ${p.unit || "units"}`)
       .join("\n");
     const text = `Prep list for ${dateLabel}\n\n${lines}`;
     navigator.clipboard.writeText(text).then(() => {
@@ -190,9 +175,9 @@ function ForecastHero({
   }
 
   function handleShare() {
-    const lines = forecast.predictions
+    const lines = forecast.forecasts
       .slice(0, 10)
-      .map((p) => `${p.product}: ~${p.predictedQuantity} ${p.unit || "units"}`)
+      .map((p) => `${p.product}: ~${p.quantity} ${p.unit || "units"}`)
       .join("\n");
     const text = `Freshcast prep list for ${dateLabel}\n\n${lines}`;
     if (navigator.share) {
@@ -228,13 +213,13 @@ function ForecastHero({
       </div>
       <div className="my-5 h-px bg-text-on-action/12" />
       <div className="flex flex-col gap-3.5">
-        {forecast.predictions.slice(0, 5).map((p, i) => {
-          const sparkData = p.pastWeek ?? [];
+        {forecast.forecasts.slice(0, 5).map((p) => {
+          const sparkData = p.pastWeek;
           const sparkMax = Math.max(...sparkData, 1);
           return (
             <button
-              key={i}
-              onClick={() => onSelectProduct(p.product)}
+              key={p.productId}
+              onClick={() => onSelectProduct(p.productId)}
               className="flex w-full items-center gap-3 text-left"
             >
               <div className="min-w-0 flex-1">
@@ -256,11 +241,11 @@ function ForecastHero({
               )}
               <div className="text-right min-w-[80px]">
                 <span className="text-2xl font-medium tracking-tight text-text-highlight">
-                  {p.predictedQuantity}
+                  {p.quantity}
                 </span>
                 <p className="text-label-md text-text-on-action/60">
                   {p.unit || "units"}
-                  {p.trend && <ForecastTrend trend={p.trend} />}
+                  {p.trend !== undefined && <ForecastTrend trend={p.trend} />}
                 </p>
               </div>
             </button>
@@ -289,16 +274,13 @@ function ForecastHero({
 function TodayStatus({
   data,
 }: {
-  data: {
-    date: string;
-    totalItems: number;
-    totalQuantity: number;
-    items: { product: string; quantity: number; unit: string | null }[];
-  };
+  data: Dashboard["today"];
 }) {
   const dayLabel = new Date(data.date).toLocaleDateString("en-US", { weekday: "long" });
 
-  if (data.totalItems === 0) {
+  const productCount = data.items.length;
+
+  if (productCount === 0) {
     return (
       <div className="mx-4 rounded-lg border border-border-primary bg-surface-container-layer-1 p-4">
         <div className="flex items-center justify-between">
@@ -328,11 +310,11 @@ function TodayStatus({
     <div className="mx-4 rounded-lg border border-border-primary bg-surface-container-layer-1 p-4">
       <SectionLabel>Today · {dayLabel}</SectionLabel>
       <p className="mt-1 text-lg font-medium text-text-headings">
-        {data.totalItems} product{data.totalItems !== 1 ? "s" : ""} · {Math.round(data.totalQuantity)} units
+        {productCount} product{productCount !== 1 ? "s" : ""} · {Math.round(data.totalQuantity)} units
       </p>
       <div className="mt-3 flex flex-col gap-1">
-        {data.items.map((item, i) => (
-          <div key={i} className="flex justify-between text-sm">
+        {data.items.map((item) => (
+          <div key={item.productId} className="flex justify-between text-sm">
             <span className="text-text-headings">{item.product}</span>
             <span className="text-xs font-semibold text-text-headings">
               {item.quantity} <span className="text-text-labels">{item.unit || ""}</span>
@@ -347,20 +329,15 @@ function TodayStatus({
 function WeekStory({
   data,
 }: {
-  data: {
-    totalQuantity: number;
-    previousWeekQuantity: number;
-    changePercent: number;
-    dailyBreakdown: { date: string; totalQuantity: number }[];
-  };
+  data: Dashboard["week"];
 }) {
   const isUp = data.changePercent > 0;
-  const maxQty = Math.max(...data.dailyBreakdown.map((d) => d.totalQuantity), 1);
-  const peakIdx = data.dailyBreakdown.reduce(
-    (best, d, i) => (d.totalQuantity > (data.dailyBreakdown[best]?.totalQuantity ?? 0) ? i : best),
+  const maxQty = Math.max(...data.days.map((d) => d.quantity), 1);
+  const peakIdx = data.days.reduce(
+    (best, d, i) => (d.quantity > (data.days[best]?.quantity ?? 0) ? i : best),
     0
   );
-  const peakDay = data.dailyBreakdown[peakIdx];
+  const peakDay = data.days[peakIdx];
   const peakDayName = peakDay
     ? new Date(peakDay.date).toLocaleDateString("en-US", { weekday: "long" })
     : "";
@@ -385,8 +362,8 @@ function WeekStory({
         )}
       </div>
       <div className="mt-4 grid grid-cols-7 items-end gap-1" style={{ height: 90 }}>
-        {data.dailyBreakdown.map((day, i) => {
-          const pct = maxQty > 0 ? (day.totalQuantity / maxQty) * 100 : 0;
+        {data.days.map((day, i) => {
+          const pct = maxQty > 0 ? (day.quantity / maxQty) * 100 : 0;
           const isPeak = i === peakIdx;
           return (
             <div key={day.date} className="flex h-full flex-col items-center justify-end">
@@ -399,7 +376,7 @@ function WeekStory({
         })}
       </div>
       <div className="mt-1.5 grid grid-cols-7 gap-1">
-        {data.dailyBreakdown.map((day, i) => {
+        {data.days.map((day, i) => {
           const label = new Date(day.date).toLocaleDateString("en-US", { weekday: "narrow" });
           const isPeak = i === peakIdx;
           return (
@@ -419,27 +396,22 @@ function WeekStory({
 function TopProducts({
   products,
 }: {
-  products: {
-    product: string;
-    totalQuantity: number;
-    unit: string | null;
-    rank: number;
-  }[];
+  products: Dashboard["topProducts"];
 }) {
-  const maxQty = products[0]?.totalQuantity || 1;
+  const maxQty = products[0]?.quantity || 1;
 
   return (
     <div className="mx-4 rounded-lg border border-border-primary bg-surface-container-layer-1 p-4">
       <SectionLabel>Top this week</SectionLabel>
       <div className="mt-3.5 flex flex-col gap-3">
         {products.map((p, idx) => {
-          const width = Math.max((p.totalQuantity / maxQty) * 100, 8);
+          const width = Math.max((p.quantity / maxQty) * 100, 8);
           return (
             <div key={p.rank}>
               <div className="mb-1 flex justify-between text-sm">
                 <span className="font-medium text-text-headings">{p.product}</span>
                 <span className="text-xs font-semibold text-text-headings">
-                  {p.totalQuantity} <span className="text-text-labels">{p.unit || ""}</span>
+                  {p.quantity} <span className="text-text-labels">{p.unit || ""}</span>
                 </span>
               </div>
               <div className="h-1 rounded-full bg-data-track">
@@ -460,7 +432,7 @@ function Insights({
   insights,
   lastUpdated,
 }: {
-  insights: { type: string; content: string; metadata?: Record<string, unknown> | null }[];
+  insights: Insight[];
   lastUpdated?: string;
 }) {
   const timeLabel = lastUpdated
@@ -478,11 +450,11 @@ function Insights({
         What Freshcast noticed
       </SectionLabel>
       <div className="mt-3 flex flex-col gap-3.5">
-        {insights.map((insight, i) => {
-          const description = (insight.metadata as Record<string, unknown> | null)?.description as string | undefined;
+        {insights.map((insight) => {
+          const description = insight.metadata?.description as string | undefined;
           const direction = insightDirection(insight);
           return (
-            <div key={i} className="flex gap-3">
+            <div key={insight.id} className="flex gap-3">
               {direction === "up" ? (
                 <TrendingUp aria-label="Up" className="mt-0.5 size-5 shrink-0 text-text-success" />
               ) : direction === "down" ? (
@@ -512,10 +484,7 @@ type InsightDirection = "up" | "down" | null;
 
 // A rise in sales is good news and a drop is bad news (ADR-024 §5). The
 // direction comes from the Insight's metadata, never from its wording.
-function insightDirection(insight: {
-  type: string;
-  metadata?: Record<string, unknown> | null;
-}): InsightDirection {
+function insightDirection(insight: Pick<Insight, "type" | "metadata">): InsightDirection {
   const metadata = insight.metadata ?? {};
   let change: unknown;
   if (insight.type === "TREND") {
@@ -530,10 +499,10 @@ function insightDirection(insight: {
   return change > 0 ? "up" : "down";
 }
 
-// A Forecast's trend against its recent average, such as "+8%" or "-4%", on
-// the inverse card.
-function ForecastTrend({ trend }: { trend: string }) {
-  const isDown = trend.trim().startsWith("-");
+// A Forecast's trend against its recent average, shown as "+8%" or "-4%",
+// on the inverse card. The API sends the percent as a number.
+function ForecastTrend({ trend }: { trend: number }) {
+  const isDown = trend < 0;
   const Icon = isDown ? TrendingDown : TrendingUp;
   return (
     <span
@@ -542,7 +511,7 @@ function ForecastTrend({ trend }: { trend: string }) {
       }`}
     >
       <Icon aria-hidden className="size-3" />
-      {trend}
+      {`${trend > 0 ? "+" : ""}${trend}%`}
     </span>
   );
 }

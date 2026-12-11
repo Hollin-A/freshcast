@@ -11,22 +11,16 @@ export const empty: Scenario = {
   sales: [],
   dayForecast: null,
   dashboard: {
-    hasAnySales: false,
     totalEntries: 0,
-    todaySummary: { date: FIXTURE_TODAY, totalItems: 0, totalQuantity: 0, items: [] },
-    weekSummary: {
+    today: { date: FIXTURE_TODAY, totalQuantity: 0, items: [] },
+    week: {
       totalQuantity: 0,
       previousWeekQuantity: 0,
       changePercent: 0,
-      dailyBreakdown: Array.from({ length: 7 }, (_, i) => ({
-        date: fixtureDate(i - 6),
-        totalQuantity: 0,
-      })),
+      days: Array.from({ length: 7 }, (_, i) => ({ date: fixtureDate(i - 6), quantity: 0 })),
     },
     topProducts: [],
-    forecast: null,
-    weeklyForecast: null,
     insights: [],
-    lastUpdated: `${FIXTURE_TODAY}T09:00:00.000Z`,
+    insightsGeneratedAt: `${FIXTURE_TODAY}T09:00:00.000Z`,
   },
 };

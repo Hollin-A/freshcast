@@ -52,6 +52,13 @@ describe("apiRewrites", () => {
     });
   });
 
+  it("sends /api/dashboard to the API's /dashboard", () => {
+    expect(apiRewrites("https://api.freshcast.site")).toContainEqual({
+      source: "/api/dashboard",
+      destination: "https://api.freshcast.site/dashboard",
+    });
+  });
+
   // Matched with Next's own rewrite matcher, so each source is checked as
   // Next reads it.
   describe("sales (#37, #38)", () => {

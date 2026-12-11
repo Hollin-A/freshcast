@@ -1,9 +1,43 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { Prisma } from "@freshcast/db";
-import type { DashboardData } from "@/hooks/use-dashboard";
 // The API's e2e suite runs the same cases against GET /dashboard (ADR-023 §2).
 import { DASHBOARD_CASES } from "../../../../../../api/test/dashboard.cases";
+
+/** The Legacy response's fields the cases cover (the App reads the API's since the #39 switch). */
+type LegacyDashboard = {
+  totalEntries: number;
+  todaySummary: { date: string; totalQuantity: number; items: unknown[] };
+  weekSummary: {
+    totalQuantity: number;
+    previousWeekQuantity: number;
+    changePercent: number;
+    dailyBreakdown: { date: string; totalQuantity: number }[];
+  };
+  topProducts: { product: string; totalQuantity: number; unit: string | null; rank: number }[];
+  forecast: {
+    forecastDate: string;
+    dataPoints: number;
+    holiday: { name: string; type: string } | null;
+    predictions: {
+      product: string;
+      predictedQuantity: number;
+      unit: string | null;
+      confidence: number;
+      holidayAdjusted: boolean;
+      breakdown: { weekdayAvg: number; recentAvg: number; holidayMultiplier: number };
+      pastWeek: number[];
+      recentAvg: number;
+      trend: string;
+    }[];
+  } | null;
+  weeklyForecast: {
+    product: string;
+    unit: string | null;
+    daily: { date: string; predictedQuantity: number }[];
+  }[] | null;
+  insights: { type: string; content: string; generationMethod: string; metadata: unknown }[];
+};
 
 type Item = {
   productId: string;
@@ -105,7 +139,7 @@ vi.mock("@/lib/claude", () => ({ generateJSON: (...args: unknown[]) => generateJ
 const { GET } = await import("../route");
 
 /** The Legacy response in the shape of DASHBOARD_CASES.expected. */
-function toCaseShape(data: DashboardData) {
+function toCaseShape(data: LegacyDashboard) {
   return {
     totalEntries: data.totalEntries,
     today: {
@@ -146,7 +180,7 @@ function toCaseShape(data: DashboardData) {
     insights: data.insights.map((i) => ({
       type: i.type,
       content: i.content,
-      generationMethod: (i as { generationMethod?: string }).generationMethod,
+      generationMethod: i.generationMethod,
       metadata: i.metadata,
     })),
   };
