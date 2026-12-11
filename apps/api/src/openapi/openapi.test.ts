@@ -105,10 +105,9 @@ describe("OpenAPI docs", () => {
     expect(spec.components.schemas.ParseSalesResponseDto_Output.properties).toHaveProperty("parseMethod");
   });
 
-  it("documents the dashboard with its rate limit and optional forecasts", () => {
+  it("documents the dashboard with its optional forecasts", () => {
     const dashboard = spec.paths["/dashboard"].get;
     expect(ref(dashboard.responses["200"], "application/json")).toBe("#/components/schemas/DashboardDto_Output");
-    expect(dashboard.responses).toHaveProperty("429");
     const schema = spec.components.schemas.DashboardDto_Output as { required?: string[] };
     expect(schema.required).toEqual(expect.arrayContaining(["today", "week", "insights"]));
     expect(schema.required).not.toContain("nextDayForecast");

@@ -14,7 +14,7 @@ The API replaces the Legacy API one domain at a time (ADR-020). ADR-023 owns its
 - Request DTOs are Zod schemas through `nestjs-zod`; document success responses with `@ZodResponse`.
 - Read Sales items totalled over a window through `SalesHistory` (import `SalesHistoryModule`), not a Sales query of your own. See [Architecture §6.9](../../docs/ARCHITECTURE.md#69-sales-history-api-162).
 - Call Claude through `LlmService` (import `LlmModule`); only `src/llm/anthropic.adapter.ts` imports `@anthropic-ai/sdk`. Handle each failure `reason` in the feature module, which owns its prompt, schema and fallback. See [Architecture §6.8](../../docs/ARCHITECTURE.md#68-llm-module-api-145).
-- Mark routes that call Claude `@RateLimit("costly")`.
+- Mark routes that can call Claude on every request `@RateLimit("costly")`. A route whose Claude result is stored and reused (such as `GET /dashboard`'s Insights, once a Business date) keeps the standard limit.
 - Log through Nest's `Logger`, which writes through pino.
 
 ## Tests
