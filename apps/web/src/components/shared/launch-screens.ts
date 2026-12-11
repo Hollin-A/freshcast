@@ -4,8 +4,8 @@
 // screen from the manifest instead.
 //
 // The images in public/launch/ are generated from
-// packages/brand/logo/lockup-reversed.svg on LAUNCH_BACKGROUND (#100); add a
-// size here and regenerate them together.
+// packages/brand/logo/lockup-reversed.svg on LAUNCH_BACKGROUND by
+// `pnpm --filter @freshcast/web brand:assets`; add a size here and run it.
 
 /** Portrait screen sizes in CSS pixels, with their device pixel ratio. */
 const SCREENS = [
