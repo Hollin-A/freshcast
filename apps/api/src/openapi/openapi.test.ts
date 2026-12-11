@@ -6,6 +6,8 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PROBLEM_CODES } from "@freshcast/shared";
 import { HTTP_PIPELINE } from "../common/http-pipeline.js";
+import { DashboardController } from "../dashboard/dashboard.controller.js";
+import { DashboardService } from "../dashboard/dashboard.service.js";
 import { PrismaService } from "../database/prisma.service.js";
 import { HealthController } from "../health/health.controller.js";
 import { SalesController } from "../sales/sales.controller.js";
@@ -43,12 +45,13 @@ describe("OpenAPI docs", () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [TerminusModule.forRoot({ logger: false })],
-      controllers: [HealthController, SalesController],
+      controllers: [HealthController, SalesController, DashboardController],
       providers: [
         ...HTTP_PIPELINE,
         { provide: PrismaService, useValue: {} },
         { provide: SalesService, useValue: {} },
         { provide: SalesParseService, useValue: {} },
+        { provide: DashboardService, useValue: {} },
         { provide: ConfigService, useValue: { get: () => undefined } },
       ],
     }).compile();
@@ -100,6 +103,15 @@ describe("OpenAPI docs", () => {
     expect(ref(parse.responses["200"], "application/json")).toBe("#/components/schemas/ParseSalesResponseDto_Output");
     expect(parse.responses).toHaveProperty("429");
     expect(spec.components.schemas.ParseSalesResponseDto_Output.properties).toHaveProperty("parseMethod");
+  });
+
+  it("documents the dashboard with its rate limit and optional forecasts", () => {
+    const dashboard = spec.paths["/dashboard"].get;
+    expect(ref(dashboard.responses["200"], "application/json")).toBe("#/components/schemas/DashboardDto_Output");
+    expect(dashboard.responses).toHaveProperty("429");
+    const schema = spec.components.schemas.DashboardDto_Output as { required?: string[] };
+    expect(schema.required).toEqual(expect.arrayContaining(["today", "week", "insights"]));
+    expect(schema.required).not.toContain("nextDayForecast");
   });
 
   it("documents a Problem Details 500 on every route", () => {

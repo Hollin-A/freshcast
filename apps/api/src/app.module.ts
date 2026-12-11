@@ -3,6 +3,7 @@ import { ConfigModule } from "@nestjs/config";
 import { ClsModule } from "nestjs-cls";
 import { AccountModule } from "./account/account.module.js";
 import { BusinessModule } from "./business/business.module.js";
+import { DashboardModule } from "./dashboard/dashboard.module.js";
 import { HTTP_PIPELINE } from "./common/http-pipeline.js";
 import { validateEnv } from "./config/env.schema.js";
 import { DatabaseModule } from "./database/database.module.js";
@@ -31,6 +32,7 @@ import { SecretsModule } from "./secrets/secrets.module.js";
     BusinessModule,
     ProductsModule,
     SalesModule,
+    DashboardModule,
   ],
   providers: [...HTTP_PIPELINE],
 })
