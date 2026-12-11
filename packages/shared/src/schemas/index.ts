@@ -8,3 +8,4 @@ export * from "./business.js";
 export * from "./products.js";
 export * from "./sales.js";
 export * from "./chat.js";
+export * from "./dashboard.js";
