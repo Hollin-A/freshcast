@@ -68,13 +68,13 @@ export function ProductsClient() {
     <>
       <div className="px-5 pt-14 pb-2">
         <SectionLabel>Catalog · {products.length} products</SectionLabel>
-        <h1 className="mt-1 font-serif text-[32px] font-medium tracking-tight text-text-headings">
+        <h1 className="mt-1 text-display-sm font-medium tracking-tight text-text-headings">
           Your products
         </h1>
       </div>
 
       <div className="mx-4 mb-4">
-        <div className="flex gap-2 rounded-xl border border-border-primary bg-surface-container-layer-1 p-1.5">
+        <div className="flex gap-2 rounded-lg border border-border-primary bg-surface-container-layer-1 p-1.5">
           <div className="flex flex-1 items-center gap-2 px-2.5">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
               <circle cx="11" cy="11" r="7" className="stroke-text-body" strokeWidth="1.6"/>
@@ -100,12 +100,12 @@ export function ProductsClient() {
 
       {isLoading ? (
         <div className="space-y-2.5 px-4">
-          {[1, 2, 3].map((i) => <Skeleton key={i} className="h-16 w-full rounded-2xl" />)}
+          {[1, 2, 3].map((i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}
         </div>
       ) : (
         <div className="flex flex-col gap-2.5 px-4">
           {products.map((product) => (
-            <div key={product.id} className="rounded-2xl border border-border-primary bg-surface-container-layer-1 p-3.5">
+            <div key={product.id} className="rounded-lg border border-border-primary bg-surface-container-layer-1 p-3.5">
               {editingId === product.id ? (
                 <div className="flex items-center gap-2">
                   <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="flex-1" />
@@ -117,9 +117,9 @@ export function ProductsClient() {
                 <div className="flex items-center gap-3">
                   <div className="h-9 w-2 shrink-0 rounded-sm bg-surface-container-layer-3" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[15px] font-medium text-text-headings">{product.name}</p>
+                    <p className="text-body-md font-medium text-text-headings">{product.name}</p>
                     {product.avgPerDay !== undefined && product.avgPerDay > 0 && (
-                      <p className="mt-0.5 font-mono text-[11px] text-text-body">
+                      <p className="mt-0.5 text-label-md text-text-body">
                         avg {product.avgPerDay} {product.defaultUnit || "units"}/day
                         {product.trend !== undefined && product.trend !== 0 && (
                           <span className={product.trend > 0 ? " text-text-success" : " text-text-error"}>

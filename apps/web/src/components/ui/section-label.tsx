@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 const tones = {
   muted: "text-text-body",
   highlight: "text-text-highlight",
-  success: "text-success-foreground",
+  success: "text-text-success",
 } as const;
 
 interface SectionLabelProps {
@@ -25,7 +25,7 @@ export function SectionLabel({ children, tone = "muted", trailing, className }: 
   const label = (
     <p
       className={cn(
-        "text-[11px] font-bold uppercase tracking-wider",
+        "text-label-md font-bold uppercase tracking-wider",
         tones[tone],
         !hasRow && className,
       )}

@@ -26,7 +26,7 @@ export function ChatBubble({ businessName }: { businessName: string }) {
         <div className="fixed inset-0 z-50 flex flex-col bg-surface-page">
           <div className="mx-auto flex w-full max-w-md flex-1 flex-col overflow-hidden">
             <div className="flex items-center justify-between border-b border-border-primary px-5 pb-3 pt-14">
-              <h2 className="font-serif text-xl font-medium text-text-headings">Ask Freshcast</h2>
+              <h2 className="text-xl font-medium text-text-headings">Ask Freshcast</h2>
               <button
                 onClick={() => setOpen(false)}
                 className="text-sm font-semibold text-text-action"

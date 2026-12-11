@@ -67,20 +67,20 @@ function OnboardShell({
     <div className="flex flex-1 flex-col">
       <div className="flex items-center justify-between px-5 pt-14 pb-4">
         {onBack ? (
-          <button onClick={onBack} className="text-[15px] text-soft-foreground">← Back</button>
+          <button onClick={onBack} className="text-body-md text-text-headings">← Back</button>
         ) : <div />}
-        <span className="font-mono text-[13px] tracking-wide text-text-body">
+        <span className="text-body-sm tracking-wide text-text-body">
           Step {step} of {TOTAL_STEPS}
         </span>
         <div className="w-10" />
       </div>
       <ProgressDots step={step} />
       <div className="px-6 pt-8">
-        <h1 className="font-serif text-[28px] font-medium leading-[1.1] tracking-tight text-text-headings">
+        <h1 className="text-title-lg font-medium leading-[1.1] tracking-tight text-text-headings">
           {title}
         </h1>
         {subtitle && (
-          <p className="mt-2.5 text-[15px] leading-relaxed text-text-body">{subtitle}</p>
+          <p className="mt-2.5 text-body-md leading-relaxed text-text-body">{subtitle}</p>
         )}
       </div>
       <div className="flex-1 overflow-auto px-5 pt-6">{children}</div>
@@ -108,14 +108,14 @@ function BusinessTypeTile({
     <button
       type="button"
       onClick={onClick}
-      className={`flex min-h-[80px] flex-col items-start justify-between rounded-xl border p-3 text-left transition-colors ${
+      className={`flex min-h-[80px] flex-col items-start justify-between rounded-lg border p-3 text-left transition-colors ${
         selected
-          ? "border-surface-inverse bg-surface-inverse text-inverse-foreground"
+          ? "border-surface-inverse bg-surface-inverse text-text-on-action"
           : "border-border-primary bg-surface-container-layer-1 text-text-headings"
       }`}
     >
-      <span className="text-[22px]">{icon}</span>
-      <span className="text-[13px] font-semibold">{label}</span>
+      <span className="text-title-md">{icon}</span>
+      <span className="text-body-sm font-semibold">{label}</span>
     </button>
   );
 }
@@ -267,14 +267,14 @@ export function OnboardingWizard() {
           {products.map((product, index) => (
             <div
               key={index}
-              className="flex items-center gap-3 rounded-xl border border-border-primary bg-surface-container-layer-1 px-3.5 py-3"
+              className="flex items-center gap-3 rounded-lg border border-border-primary bg-surface-container-layer-1 px-3.5 py-3"
             >
               <div className="flex-1">
                 <Input
                   placeholder={`Product ${index + 1}`}
                   value={product.name}
                   onChange={(e) => updateProduct(index, "name", e.target.value)}
-                  className="border-0 bg-transparent p-0 text-[15px] font-medium shadow-none focus-visible:ring-0"
+                  className="border-0 bg-transparent p-0 text-body-md font-medium shadow-none focus-visible:ring-0"
                 />
               </div>
               <Badge variant="secondary">
@@ -282,7 +282,7 @@ export function OnboardingWizard() {
                   placeholder="unit"
                   value={product.defaultUnit}
                   onChange={(e) => updateProduct(index, "defaultUnit", e.target.value)}
-                  className="w-14 bg-transparent text-center text-[11px] outline-none placeholder:text-text-labels"
+                  className="w-14 bg-transparent text-center text-label-md outline-none placeholder:text-text-labels"
                 />
               </Badge>
               {products.length > 1 && (
@@ -301,7 +301,7 @@ export function OnboardingWizard() {
             <button
               type="button"
               onClick={addProductRow}
-              className="flex items-center gap-2.5 rounded-xl border border-dashed border-border-primary px-3.5 py-3 text-sm text-text-body"
+              className="flex items-center gap-2.5 rounded-lg border border-dashed border-border-primary px-3.5 py-3 text-sm text-text-body"
             >
               <span className="text-lg text-text-action">＋</span> Add a product
             </button>
@@ -322,7 +322,7 @@ export function OnboardingWizard() {
       onBack={() => setStep(2)}
       disabled={isSubmitting}
     >
-      <div className="rounded-2xl border border-border-primary bg-surface-container-layer-1 p-5">
+      <div className="rounded-lg border border-border-primary bg-surface-container-layer-1 p-5">
         <SectionLabel className="mb-3">What happens next</SectionLabel>
         {[
           ["1", "Log each day after closing", "Takes under 30 seconds. Just type it in your own words."],
@@ -333,12 +333,12 @@ export function OnboardingWizard() {
             key={n}
             className={`flex gap-3 py-2.5 ${i > 0 ? "border-t border-border-primary" : ""}`}
           >
-            <div className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-button-surface-primary font-serif text-sm font-semibold text-text-on-action">
+            <div className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-button-surface-primary text-sm font-semibold text-text-on-action">
               {n}
             </div>
             <div>
               <p className="text-sm font-semibold text-text-headings">{title}</p>
-              <p className="mt-0.5 text-[13px] leading-relaxed text-text-body">{desc}</p>
+              <p className="mt-0.5 text-body-sm leading-relaxed text-text-body">{desc}</p>
             </div>
           </div>
         ))}

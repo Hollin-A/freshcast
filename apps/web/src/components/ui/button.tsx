@@ -10,7 +10,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-button-surface-primary text-text-on-action hover:bg-button-surface-primary-hover",
+        default: "bg-button-surface-primary text-text-on-action hover:bg-button-surface-primary-hover active:bg-button-surface-primary-pressed",
         outline:
           "border-border-primary bg-surface-container-layer-1 text-text-headings hover:bg-surface-container-layer-3",
         secondary:
@@ -18,14 +18,14 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-surface-container-layer-3 hover:text-text-headings",
         destructive:
-          "bg-button-surface-destructive/10 text-text-error hover:bg-button-surface-destructive/20 focus-visible:border-border-error/40 focus-visible:ring-border-error/20",
+          "bg-button-surface-destructive text-text-on-action hover:bg-button-surface-destructive-hover active:bg-button-surface-destructive-pressed focus-visible:ring-border-error/20",
         link: "text-text-action underline-offset-4 hover:underline",
-        inverse: "bg-surface-inverse text-inverse-foreground hover:bg-surface-inverse/90",
+        inverse: "bg-surface-inverse text-text-on-action hover:bg-surface-inverse-raised",
       },
       size: {
         default: "h-10 gap-2 px-4",
         xs: "h-7 gap-1 px-3 text-xs",
-        sm: "h-8 gap-1.5 px-3 text-[0.8rem]",
+        sm: "h-8 gap-1.5 px-3 text-body-sm",
         lg: "h-12 gap-2 px-5 text-base",
         icon: "size-10",
         "icon-xs": "size-7",

@@ -212,17 +212,17 @@ export function SalesInputClient({ businessType }: { businessType?: string }) {
     return (
       <>
         <div className="flex items-center justify-between px-5 pt-14 pb-2">
-          <button onClick={() => { setShowConfirm(false); setParsedItems(null); }} className="text-[15px] text-soft-foreground">← Edit</button>
-          <span className="text-[15px] text-text-body">{dateLabel}</span>
+          <button onClick={() => { setShowConfirm(false); setParsedItems(null); }} className="text-body-md text-text-headings">← Edit</button>
+          <span className="text-body-md text-text-body">{dateLabel}</span>
         </div>
         <div className="px-5 pt-2 pb-4">
           <SectionLabel>Confirm your log</SectionLabel>
-          <h1 className="mt-1 font-serif text-[26px] font-medium tracking-tight text-text-headings">Looks good?</h1>
+          <h1 className="mt-1 text-title-lg font-medium tracking-tight text-text-headings">Looks good?</h1>
         </div>
 
         {inputMethod === "NATURAL_LANGUAGE" && nlText && (
-          <div className="mx-4 mb-4 rounded-xl border border-border-primary bg-surface-container-layer-1 p-3.5">
-            <p className="font-serif text-[15px] italic leading-relaxed text-soft-foreground">
+          <div className="mx-4 mb-4 rounded-lg border border-border-primary bg-surface-container-layer-1 p-3.5">
+            <p className="text-body-md italic leading-relaxed text-text-headings">
               &ldquo;{nlText}&rdquo;
             </p>
           </div>
@@ -230,7 +230,7 @@ export function SalesInputClient({ businessType }: { businessType?: string }) {
 
         <SectionLabel
           className="mx-4 mb-2 items-center"
-          trailing={<span className="text-[13px] font-semibold text-text-action">{parsedItems.length} items</span>}
+          trailing={<span className="text-body-sm font-semibold text-text-action">{parsedItems.length} items</span>}
         >
           Parsed items
         </SectionLabel>
@@ -239,16 +239,16 @@ export function SalesInputClient({ businessType }: { businessType?: string }) {
           {parsedItems.map((item, index) => (
             <div
               key={index}
-              className={`flex items-center gap-3 rounded-xl border p-3 ${
+              className={`flex items-center gap-3 rounded-lg border p-3 ${
                 item.status === "ambiguous"
-                  ? "border-border-warning/50 bg-surface-warning/8"
+                  ? "border-border-warning bg-surface-warning"
                   : "border-border-primary bg-surface-container-layer-1"
               }`}
             >
-              <div className={`flex h-8 w-8 items-center justify-center rounded-lg text-sm font-semibold ${
+              <div className={`flex h-8 w-8 items-center justify-center rounded-md text-sm font-semibold ${
                 !item.matched
-                  ? "bg-surface-warning/18 text-warning-foreground"
-                  : "bg-surface-container-layer-3 text-soft-foreground"
+                  ? "bg-surface-container-layer-1 text-text-warning"
+                  : "bg-surface-container-layer-3 text-text-headings"
               }`}>
                 {!item.matched ? "+" : "✓"}
               </div>
@@ -257,7 +257,7 @@ export function SalesInputClient({ businessType }: { businessType?: string }) {
                   <input
                     autoFocus
                     defaultValue={item.product}
-                    className="w-full bg-transparent text-[15px] font-medium text-text-headings outline-none border-b border-border-secondary pb-0.5"
+                    className="w-full bg-transparent text-body-md font-medium text-text-headings outline-none border-b border-border-secondary pb-0.5"
                     onBlur={(e) => updateParsedName(index, e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") updateParsedName(index, (e.target as HTMLInputElement).value);
@@ -267,24 +267,24 @@ export function SalesInputClient({ businessType }: { businessType?: string }) {
                 ) : (
                   <button
                     onClick={() => setEditingNameIndex(index)}
-                    className="text-left text-[15px] font-medium text-text-headings hover:text-text-action transition-colors"
+                    className="text-left text-body-md font-medium text-text-headings hover:text-text-action transition-colors"
                     title="Tap to edit name"
                   >
                     {item.product}
                   </button>
                 )}
                 {!item.matched && (
-                  <p className="text-[11px] text-warning-foreground">New product — tap to confirm</p>
+                  <p className="text-label-md text-text-warning">New product — tap to confirm</p>
                 )}
                 {item.clarification && (
-                  <p className="text-[11px] text-text-warning">{item.clarification}</p>
+                  <p className="text-label-md text-text-warning">{item.clarification}</p>
                 )}
               </div>
               <Input
                 type="number"
                 value={item.quantity || ""}
                 onChange={(e) => updateParsedQuantity(index, parseFloat(e.target.value) || 0)}
-                className={`w-20 text-center font-serif text-lg font-medium [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${
+                className={`w-20 text-center text-lg font-medium [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${
                   item.status === "ambiguous" ? "border-border-warning" : ""
                 }`}
                 min={0}
@@ -307,9 +307,9 @@ export function SalesInputClient({ businessType }: { businessType?: string }) {
           ))}
         </div>
 
-        <div className="mx-4 mt-4 rounded-xl border border-border-success/20 bg-surface-success/8 p-4">
+        <div className="mx-4 mt-4 rounded-lg border border-border-success bg-surface-success p-4">
           <SectionLabel tone="success">Once saved</SectionLabel>
-          <p className="mt-1 font-serif text-base font-medium tracking-tight text-text-headings">
+          <p className="mt-1 text-base font-medium tracking-tight text-text-headings">
             Tomorrow&apos;s forecast will refresh with your latest data.
           </p>
         </div>
@@ -339,7 +339,7 @@ export function SalesInputClient({ businessType }: { businessType?: string }) {
     <>
       <div className="px-5 pt-14 pb-2">
         <SectionLabel>Log sales · {dateLabel}</SectionLabel>
-        <h1 className="mt-1 font-serif text-[26px] font-medium tracking-tight text-text-headings">
+        <h1 className="mt-1 text-title-lg font-medium tracking-tight text-text-headings">
           Tell me your day.
         </h1>
       </div>
@@ -369,9 +369,9 @@ export function SalesInputClient({ businessType }: { businessType?: string }) {
 
         <TabsContent value="nl">
           <div className="mt-4">
-            <div className="rounded-2xl border border-border-secondary bg-surface-container-layer-1 p-4 shadow-[0_0_0_4px_color-mix(in_srgb,var(--border-secondary)_10%,transparent)]">
+            <div className="rounded-lg border border-border-secondary bg-surface-container-layer-1 p-4 shadow-[0_0_0_4px_color-mix(in_srgb,var(--border-secondary)_10%,transparent)]">
               <textarea
-                className="w-full min-h-[120px] resize-none bg-transparent font-serif text-lg leading-relaxed text-text-headings placeholder:text-text-labels focus:outline-none"
+                className="w-full min-h-[120px] resize-none bg-transparent text-lg leading-relaxed text-text-headings placeholder:text-text-labels focus:outline-none"
                 placeholder={businessType ? (NL_PLACEHOLDERS[businessType] || DEFAULT_PLACEHOLDER) : DEFAULT_PLACEHOLDER}
                 value={nlText}
                 onChange={(e) => setNlText(e.target.value)}
@@ -379,7 +379,7 @@ export function SalesInputClient({ businessType }: { businessType?: string }) {
               <div className="mt-3 flex items-center gap-2">
                 <Badge variant="secondary">for {dateLabel.split(",")[0]}</Badge>
                 <span className="flex-1" />
-                <span className="font-mono text-[11px] text-text-labels">{nlText.length} chars</span>
+                <span className="text-label-md text-text-labels">{nlText.length} chars</span>
               </div>
             </div>
             <div className="mt-4">
@@ -402,18 +402,18 @@ export function SalesInputClient({ businessType }: { businessType?: string }) {
               {manualItems.map((item, index) => (
                 <div
                   key={item.productId}
-                  className="flex items-center gap-3 rounded-xl border border-border-primary bg-surface-container-layer-1 px-3.5 py-3"
+                  className="flex items-center gap-3 rounded-lg border border-border-primary bg-surface-container-layer-1 px-3.5 py-3"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-[15px] font-medium text-text-headings">{item.productName}</p>
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-text-body">
+                    <p className="text-body-md font-medium text-text-headings">{item.productName}</p>
+                    <p className="text-label-md font-semibold uppercase tracking-wide text-text-body">
                       {item.unit || "units"}
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-container-layer-3 text-lg text-soft-foreground"
+                      className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-container-layer-3 text-lg text-text-headings"
                       onClick={() =>
                         setManualItems((prev) =>
                           prev.map((p, i) =>
@@ -436,8 +436,8 @@ export function SalesInputClient({ businessType }: { businessType?: string }) {
                           )
                         )
                       }
-                      className={`w-14 text-center font-serif text-lg font-medium ${
-                        item.quantity ? "border-surface-inverse bg-surface-inverse text-inverse-foreground" : "bg-surface-container-layer-3 text-text-labels"
+                      className={`w-14 text-center text-lg font-medium ${
+                        item.quantity ? "border-surface-inverse bg-surface-inverse text-text-on-action" : "bg-surface-container-layer-3 text-text-headings"
                       }`}
                       min={0}
                       step="any"
@@ -463,7 +463,7 @@ export function SalesInputClient({ businessType }: { businessType?: string }) {
               ))}
 
               {showAddProduct ? (
-                <div className="flex items-center gap-2 rounded-xl border border-dashed border-border-primary p-3">
+                <div className="flex items-center gap-2 rounded-lg border border-dashed border-border-primary p-3">
                   <Input
                     placeholder="Product name"
                     value={newProductName}
@@ -503,7 +503,7 @@ export function SalesInputClient({ businessType }: { businessType?: string }) {
                 <button
                   type="button"
                   onClick={() => setShowAddProduct(true)}
-                  className="flex items-center gap-2.5 rounded-xl border border-dashed border-border-primary px-3.5 py-3 text-sm text-text-body"
+                  className="flex items-center gap-2.5 rounded-lg border border-dashed border-border-primary px-3.5 py-3 text-sm text-text-body"
                 >
                   <span className="text-lg text-text-action">＋</span> Add a new product
                 </button>
@@ -511,10 +511,10 @@ export function SalesInputClient({ businessType }: { businessType?: string }) {
             </div>
 
             {manualItems.some((m) => parseFloat(m.quantity) > 0) && (
-              <div className="mt-4 rounded-xl border border-border-primary bg-surface-container-layer-1 p-3.5 flex items-center gap-2.5">
+              <div className="mt-4 rounded-lg border border-border-primary bg-surface-container-layer-1 p-3.5 flex items-center gap-2.5">
                 <div>
                   <SectionLabel>Running total</SectionLabel>
-                  <p className="font-serif text-[22px] font-medium tracking-tight text-text-headings">
+                  <p className="text-title-md font-medium tracking-tight text-text-headings">
                     {Math.round(manualItems.reduce((s, m) => s + (parseFloat(m.quantity) || 0), 0))} units · {manualItems.filter((m) => parseFloat(m.quantity) > 0).length} products
                   </p>
                 </div>

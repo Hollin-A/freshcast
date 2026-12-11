@@ -88,7 +88,7 @@ export default function LoginPage() {
           </Button>
         </div>
         <div className="mt-2 text-center">
-          <Link href="/forgot-password" className="text-sm text-soft-foreground underline underline-offset-[3px]">
+          <Link href="/forgot-password" className="text-sm text-text-headings underline underline-offset-[3px]">
             {t("forgotPassword")}
           </Link>
         </div>

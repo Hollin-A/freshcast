@@ -39,10 +39,10 @@ export default definePreview({
 
   parameters: {
     nextjs: { appDirectory: true },
-    // Report accessibility violations without failing the run until the new
-    // Brand lands (#98). The current palette fails contrast in dark mode,
-    // because only the shadcn tokens have dark values (#96).
-    a11y: { test: "todo" },
+    // Any accessibility violation fails the run, in both Appearances
+    // (ADR-024 §4). An exception is for one story or one rule only, with a
+    // comment linking an open issue.
+    a11y: { test: "error" },
   },
 
   // Every story gets the Legacy API mocks; a story can override endpoints in
