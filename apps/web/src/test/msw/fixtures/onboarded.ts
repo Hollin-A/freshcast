@@ -55,12 +55,6 @@ export const onboarded: Scenario = {
   business: { id: "biz_onboarded", name: "Hilltop Butchers", type: "BUTCHER" },
   products,
   sales,
-  dayForecast: {
-    forecastDate: fixtureDate(1),
-    predictions: forecastPredictions,
-    dataPoints: 14,
-    generatedAt: `${FIXTURE_TODAY}T19:00:00.000Z`,
-  },
   dashboard: {
     totalEntries: sales.length,
     today: {

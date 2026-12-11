@@ -1,12 +1,11 @@
 // Characterisation cases for the dashboard (ADR-023 §2): its sales figures,
 // Next-day and Week-ahead forecasts, and Insights.
 //
-// Two suites run them: the Legacy API's GET /api/dashboard
-// (apps/web/src/app/api/dashboard/__tests__/route.characterisation.test.ts)
-// and the API's GET /dashboard (test/dashboard.e2e-spec.ts). Both map their
-// response to the shape of `expected` and must give it. This file has no
-// imports so both apps can load it. When the Legacy route is deleted (#39),
-// its suite goes and this file stays.
+// The API runs them through GET /dashboard (test/dashboard.e2e-spec.ts),
+// mapping its response to the shape of `expected`, and through the pure
+// functions in src/dashboard/dashboard.cases.test.ts. They were first checked
+// against the Legacy GET /api/dashboard, deleted in #39, so `expected` is
+// the Legacy output.
 
 export const DASHBOARD_CASES = {
   timezone: "Australia/Melbourne",

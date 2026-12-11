@@ -27,8 +27,8 @@ export const API_SWITCHBOARD = [
   // /sales/:id and POST /sales/parse. The Legacy routes are deleted, so
   // rollback reverts those deletions with this entry.
   { source: "/api/sales/:path*", destination: "/sales/:path*" },
-  // #39: GET /dashboard. The Legacy route stays until the delete step, so
-  // removing this entry rolls the switch back.
+  // #39: GET /dashboard. The Legacy dashboard, insights and predictions
+  // routes are deleted, so rollback reverts those deletions with this entry.
   { source: "/api/dashboard", destination: "/dashboard" },
 ] as const;
 

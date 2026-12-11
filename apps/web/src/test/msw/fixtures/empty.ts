@@ -9,7 +9,6 @@ export const empty: Scenario = {
     { id: "prod_croissant", name: "Croissant", isActive: true },
   ],
   sales: [],
-  dayForecast: null,
   dashboard: {
     totalEntries: 0,
     today: { date: FIXTURE_TODAY, totalQuantity: 0, items: [] },
