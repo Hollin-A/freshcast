@@ -51,69 +51,43 @@ Full algorithms, weights, and service contracts are documented in [Architecture]
 
 | Layer | Technology |
 |-------|-----------|
-| Framework | Next.js 16 (App Router, Turbopack) |
+| App | Next.js 16 (App Router, Turbopack) on AWS Amplify |
 | Language | TypeScript (strict mode) |
 | UI | Tailwind CSS v4, shadcn/ui, Fraunces + Inter + JetBrains Mono |
 | State | React Query (TanStack Query) |
-| Forms | react-hook-form + Zod v4 (schemas shared via `@freshcast/shared`) |
+| API | NestJS on AWS ECS Fargate, infrastructure in AWS CDK |
+| Forms | react-hook-form + Zod v4 |
 | Auth | Auth.js v5 (Credentials provider, JWT) |
 | Database | PostgreSQL (Neon serverless) |
-| ORM | Prisma v7 (ESM, PrismaPg adapter) in `@freshcast/db` |
+| ORM | Prisma v7 |
 | AI | Claude Haiku (Anthropic) — NL parsing, insights, chat |
 | Email | Amazon SES (primary), Resend (fallback) |
-| Scheduling | Paused; to be rebuilt on EventBridge Scheduler + SQS ([#42](https://github.com/Hollin-A/freshcast/issues/42)) |
-| Secrets | AWS Secrets Manager (vendor API keys, hybrid env→SM resolver) |
-| Monitoring | Structured JSON logs with request IDs (CloudWatch); Sentry (initialization fix pending, [#68](https://github.com/Hollin-A/freshcast/issues/68)) |
-| i18n | next-intl (externalized strings) |
-| Testing | Vitest (137 tests, including React component tests), Storybook story tests, Playwright journeys with screenshot baselines, GitHub Actions CI (lint, type check, test, build) |
-| Deployment | AWS Amplify |
+| Secrets | AWS Secrets Manager |
+| Monitoring | Structured JSON logs with request IDs (CloudWatch), Sentry |
+| i18n | next-intl |
+| Testing | Vitest, Storybook, Playwright, GitHub Actions |
 | Monorepo | pnpm workspaces + Turborepo |
 
-## Architecture
+## Repository layout
 
-```
-Client (Browser, PWA) — forms validate with @freshcast/shared
-  └── apps/web — Next.js App Router (RSC + Client Components) on AWS Amplify
-        ├── proxy.ts (session check, request IDs)
-        ├── API Routes (REST, { data } / { error } envelope)
-        │     ├── Auth (signup, login, password reset, email verification)
-        │     ├── Business & Products (CRUD)
-        │     ├── Sales (parse, create, list, edit, delete, export CSV)
-        │     ├── Dashboard (aggregated single-call)
-        │     ├── Predictions & Insights (cached + on-demand)
-        │     ├── Chat (AI-powered Q&A)
-        │     ├── Weekly summary email (paused, #42)
-        │     └── Health & Demo
-        ├── Services
-        │     ├── Sales Parser (LLM + rule-based fallback)
-        │     ├── Product Matcher (fuzzy matching)
-        │     ├── Analytics (trends, comparisons)
-        │     ├── Prediction Engine (moving averages + weekday + holidays)
-        │     ├── Insight Generator (LLM + template fallback)
-        │     ├── Chat Context Builder (business data → Claude prompt)
-        │     └── Weekly Email (summary + forecast; scheduling paused)
-        ├── AWS Services
-        │     ├── SES (auth emails)
-        │     └── Secrets Manager (Anthropic, Resend, cron secret)
-        ├── @freshcast/shared — Zod schemas, API response types, shared constants
-        └── @freshcast/db — Prisma client factory → PostgreSQL (Neon)
-```
+A pnpm workspace built with Turborepo:
 
-### Repository layout
+- `apps/web`: the App (Next.js on AWS Amplify), including the Legacy API routes still being moved
+- `apps/api`: the API (NestJS on ECS Fargate), replacing the Legacy API ([ADR-020](docs/adr/020-dedicated-nestjs-backend.md))
+- `packages/brand`, `packages/db`, `packages/shared`: the Brand's tokens, the Prisma schema and client, and shared Zod schemas
+- `infra`: the API's AWS infrastructure as CDK code ([ADR-021](docs/adr/021-api-hosting-and-infrastructure-as-code.md))
 
-A pnpm workspace built with Turborepo: the App (`apps/web`), the API (`apps/api`, replacing the Legacy API per ADR-020), two shared packages (`packages/db`, `packages/shared`), and the API's AWS infrastructure as CDK code (`infra`, ADR-021). The full layout is in [Architecture → Project Structure](docs/ARCHITECTURE.md#22-project-structure); build, deployment and preview branches are in [Architecture → Build and Deployment](docs/ARCHITECTURE.md#11-build-and-deployment).
-
-Key architectural decisions are documented in [ADRs](docs/adr/README.md).
+How the pieces fit is in [Architecture](docs/ARCHITECTURE.md).
 
 ## Project Documentation
 
 - **[Glossary](GLOSSARY.md)** — the words Freshcast uses for its domain, surfaces and presentation, and the synonyms to avoid
-- **[Architecture](docs/ARCHITECTURE.md)** — system architecture, data model, service algorithms, security, and operations
-- **[API Reference](docs/API.md)** — request/response shapes, error codes, and data models for every endpoint
+- **[Architecture](docs/ARCHITECTURE.md)** — how the system fits together: conventions, service algorithms, security, deployment
+- **[API Reference](docs/API.md)** — the Legacy API routes not yet moved to the NestJS API, whose own reference is its OpenAPI document
 - **[Architecture Decision Records](docs/adr/README.md)** — the index of architectural decisions and their status
 - **[Testing](docs/TESTING.md)** — how each kind of test is written and run
 - **[Changelog](CHANGELOG.md)** — shipped changes by release
-- **[Contributing Guide](CONTRIBUTING.md)** — branch strategy, PR format, and the documentation sync table
+- **[Contributing Guide](CONTRIBUTING.md)** — branching, PRs, migrations, deploys, and the documentation sync table
 
 Each topic has one home; the [documentation sync table](CONTRIBUTING.md#documentation-sync-requirements) says which file owns what.
 

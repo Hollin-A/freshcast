@@ -11,7 +11,7 @@ If any of these files don't exist, **proceed silently**. Don't flag their absenc
 
 ## File structure
 
-Single context: one `GLOSSARY.md` at the repo root, and system-wide ADRs in `docs/adr/` (index in `docs/adr/README.md`). The repository layout is in [Architecture §2.2](../ARCHITECTURE.md#22-project-structure).
+Single context: one `GLOSSARY.md` at the repo root, and system-wide ADRs in `docs/adr/` (index in `docs/adr/README.md`). The repository layout is in [Architecture §2](../ARCHITECTURE.md#2-system-architecture).
 
 ## Use the glossary's vocabulary
 
