@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="587.94" height="587.94" viewBox="0 0 587.94 587.94" fill="none" role="img" aria-label="Freshcast">
+<defs>
+<filter id="fc-b1" x="-74.1318" y="-158.488" width="1071.07" height="1071.07" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="39.622"/></filter>
+<filter id="fc-b2" x="-215.749" y="-266.873" width="664.117" height="664.117" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="34.765"/></filter>
+<filter id="fc-b3" x="111.708" y="-256.393" width="722.399" height="722.399" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="39.814"/></filter>
+<filter id="fc-b4" x="-368.869" y="32.4647" width="753.074" height="753.074" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="39.814"/></filter>
+<filter id="fc-shadow" x="80" y="100" width="430" height="430" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="15.3376" stdDeviation="11.2475" flood-color="#000" flood-opacity="0.12"/></filter><clipPath id="fc-clip"><rect width="587.94" height="587.94" rx="0"/></clipPath></defs>
+<g clip-path="url(#fc-clip)"><rect width="587.94" height="587.94" fill="#518242"/>
+<circle cx="461.405" cy="377.049" r="377.048" fill="#416835" filter="url(#fc-b1)"/>
+<circle cx="116.31" cy="65.1849" r="192.998" fill="#518242" filter="url(#fc-b2)"/>
+<circle cx="472.908" cy="104.807" r="201.945" fill="#518242" filter="url(#fc-b3)"/>
+<circle cx="7.66852" cy="409.002" r="217.282" fill="#518242" filter="url(#fc-b4)"/>
+<g filter="url(#fc-shadow)" transform="translate(293.97 293.97) scale(0.85) translate(-293.97 -293.97)"><path d="M127.813 232.492C127.813 174.68 174.679 127.813 232.492 127.813H460.127C460.127 185.626 413.26 232.492 355.448 232.492H127.813Z" fill="#fff"/><path d="M127.813 241.631H274.031C331.843 241.631 378.71 288.497 378.71 346.31H232.492C174.679 346.31 127.813 299.443 127.813 241.631Z" fill="#fff"/><path d="M257.415 355.448H170.472C146.912 355.448 127.813 374.547 127.813 398.107V460.127H214.756C238.316 460.127 257.415 441.028 257.415 417.468V355.448Z" fill="#fff"/></g></g>
+</svg>
