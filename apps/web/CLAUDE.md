@@ -16,6 +16,7 @@ This is Next.js 16, and its APIs, conventions and file layout differ from your t
 - Tokens use Figma's role names (`bg-surface-container-layer-1`, `text-text-body`, `border-border-primary`), never shadcn's (`bg-card`, `text-muted-foreground`, `border-border`). Pick the role by what the utility paints: `bg-button-surface-primary` for a button, `text-text-action` for an action's text. A component added with `npx shadcn add` has its colour classes rewritten to Figma roles as it's added.
 - Icons come from `@tabler/icons-react`, the set Figma uses, at the sizes the component sets (`[&_svg]` selectors in `components/ui`). An icon next to text is `aria-hidden`; an icon-only control gets an `aria-label` (`IconButton` requires one).
 - Controls show focus with `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus` (ADR-024 §5), never a ring.
+- The logo, app icons, favicon and iOS launch screens are generated from `packages/brand/logo/*.svg` by `pnpm --filter @freshcast/web brand:assets`; edit the source SVG, run it, and commit the output. Don't edit the generated files in `public/` or `src/app/favicon.ico` by hand.
 - Keep the post-build `scripts/materialize-next-aliases.mjs` step; Amplify needs it ([Architecture §11.3](../../docs/ARCHITECTURE.md#113-aws-amplify-production)).
 
 ## Tests

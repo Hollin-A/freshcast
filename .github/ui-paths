@@ -14,6 +14,11 @@ apps/web/src/app/page.tsx
 apps/web/src/app/loading.tsx
 apps/web/src/app/not-found.tsx
 apps/web/src/app/global-error.tsx
+# Next.js's icon file conventions: image files only, no generated icon.tsx
+apps/web/src/app/favicon.ico
+apps/web/src/app/icon.svg
+apps/web/src/app/icon.png
+apps/web/src/app/apple-icon.png
 apps/web/src/app/offline/**
 
 # Pages and layouts. Route handlers and server actions stay out; the script

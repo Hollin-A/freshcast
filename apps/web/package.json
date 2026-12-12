@@ -19,7 +19,8 @@
     "e2e:up": "docker compose -f e2e/compose.yml up -d --wait",
     "e2e:down": "docker compose -f e2e/compose.yml down",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "brand:assets": "node scripts/generate-brand-assets.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.91.1",
@@ -81,6 +82,7 @@
     "msw": "^3.0.3",
     "msw-storybook-addon": "^3.0.3",
     "playwright": "1.64.1",
+    "sharp": "^0.35.6",
     "storybook": "^10.6.5",
     "tailwindcss": "^4",
     "typescript": "^5",
