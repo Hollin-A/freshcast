@@ -74,9 +74,10 @@ export const config = {
      * Match all request paths except:
      * - _next/static (static files)
      * - _next/image (image optimization)
-     * - favicon.ico, sitemap.xml, robots.txt
-     * - public folder assets
+     * - favicon.ico, sitemap.xml, robots.txt, manifest.webmanifest
+     * - public folder images (icons and launch screens), which a signed-out
+     *   visitor installing the App from the sign-in page must still get
      */
-    "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|.*\\.svg$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|manifest.webmanifest|.*\\.(?:svg|png|ico|webp)$).*)",
   ],
 };
