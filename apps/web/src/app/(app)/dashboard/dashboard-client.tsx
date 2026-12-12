@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { Dashboard, Insight } from "@freshcast/shared";
 import Link from "next/link";
 import { toast } from "sonner";
-import { TrendingDown, TrendingUp } from "lucide-react";
+import { IconTrendingDown, IconTrendingUp } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SectionLabel } from "@/components/ui/section-label";
@@ -43,7 +43,7 @@ export function DashboardClient() {
             <Button size="lg">Log your first sale</Button>
           </Link>
           <Button
-            variant="secondary"
+            variant="gray"
             size="sm"
             disabled={loadingDemo}
             onClick={async () => {
@@ -355,7 +355,7 @@ function WeekStory({
         </div>
         {data.previousWeekQuantity > 0 && (
           <Badge variant={isUp ? "success" : "destructive"}>
-            {isUp ? <TrendingUp aria-hidden /> : <TrendingDown aria-hidden />}
+            {isUp ? <IconTrendingUp aria-hidden /> : <IconTrendingDown aria-hidden />}
             <span className="sr-only">{isUp ? "Up" : "Down"}</span>
             {Math.abs(data.changePercent)}%
           </Badge>
@@ -456,9 +456,9 @@ function Insights({
           return (
             <div key={insight.id} className="flex gap-3">
               {direction === "up" ? (
-                <TrendingUp aria-label="Up" className="mt-0.5 size-5 shrink-0 text-text-success" />
+                <IconTrendingUp aria-label="Up" className="mt-0.5 size-5 shrink-0 text-text-success" />
               ) : direction === "down" ? (
-                <TrendingDown aria-label="Down" className="mt-0.5 size-5 shrink-0 text-text-error" />
+                <IconTrendingDown aria-label="Down" className="mt-0.5 size-5 shrink-0 text-text-error" />
               ) : (
                 <div className="w-[3px] shrink-0 rounded-full bg-data-bar" />
               )}
@@ -503,7 +503,7 @@ function insightDirection(insight: Pick<Insight, "type" | "metadata">): InsightD
 // on the inverse card. The API sends the percent as a number.
 function ForecastTrend({ trend }: { trend: number }) {
   const isDown = trend < 0;
-  const Icon = isDown ? TrendingDown : TrendingUp;
+  const Icon = isDown ? IconTrendingDown : IconTrendingUp;
   return (
     <span
       className={`ml-1 inline-flex items-center gap-0.5 ${

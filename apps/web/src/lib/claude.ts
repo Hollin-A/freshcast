@@ -57,25 +57,3 @@ export async function generateText(
     return null;
   }
 }
-
-/**
- * Generate structured JSON from Claude. Parses the response and returns null on failure.
- */
-export async function generateJSON<T>(
-  systemPrompt: string,
-  userMessage: string,
-  maxTokens = 1024
-): Promise<T | null> {
-  const text = await generateText(systemPrompt, userMessage, maxTokens);
-  if (!text) return null;
-
-  try {
-    // Extract JSON from the response (Claude sometimes wraps in markdown code blocks)
-    const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/) || [null, text];
-    const jsonStr = jsonMatch[1]?.trim() || text.trim();
-    return JSON.parse(jsonStr) as T;
-  } catch (err) {
-    logger.error("claude", "Failed to parse LLM JSON response", { text, err });
-    return null;
-  }
-}

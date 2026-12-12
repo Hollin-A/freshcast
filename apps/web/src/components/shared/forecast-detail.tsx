@@ -226,7 +226,7 @@ export function ForecastDetail({
           </div>
           <div className="flex gap-2 border border-t-0 border-border-primary bg-surface-container-layer-1 p-3.5">
             <Button className="flex-1" onClick={onClose}>Got it</Button>
-            <Button variant="secondary" onClick={onClose}>Adjust</Button>
+            <Button variant="gray" onClick={onClose}>Adjust</Button>
           </div>
         </div>
       </div>

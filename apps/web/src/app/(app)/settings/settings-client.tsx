@@ -111,7 +111,7 @@ export function SettingsClient({
           <div className="flex items-center justify-between">
             <p className="text-sm text-text-headings">Email not verified</p>
             <Button
-              variant="secondary"
+              variant="gray"
               size="sm"
               disabled={sendingVerification}
               onClick={async () => {

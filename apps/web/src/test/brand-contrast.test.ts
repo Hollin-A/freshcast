@@ -104,6 +104,8 @@ const textPairs = [
     "--button-surface-gray-hover",
     "--button-surface-outline",
     "--button-surface-outline-hover",
+    "--button-surface-none-hover",
+    "--button-surface-none-pressed",
   ]),
   ...pairs(
     ["--text-highlight", "--text-success-inverse", "--text-error-inverse"],
@@ -117,9 +119,12 @@ const textPairs = [
 // 3:1, the AA minimum for focus indicators, control boundaries and chart
 // marks. --border-primary, --border-separator and the status borders are
 // left out on purpose: they outline tinted surfaces and cards that are
-// identified by their content, not by the border.
+// identified by their content, not by the border. A control's edge is what
+// identifies it, so --border-input (text fields) and --border-control
+// (checkboxes, radios) are in.
 const nonTextPairs = [
   ...pairs(["--border-focus", "--border-active", "--border-secondary"], readingSurfaces),
+  ...pairs(["--border-input", "--border-control"], readingSurfaces),
   ...pairs(["--button-surface-primary"], ["--surface-page", "--surface-container-layer-1"]),
   ...pairs(["--data-bar", "--data-highlight"], ["--surface-container-layer-1", "--data-track"]),
   ...pairs(["--data-surface-inverse"], ["--surface-inverse", "--surface-inverse-raised"]),

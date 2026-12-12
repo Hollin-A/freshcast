@@ -2,21 +2,6 @@ import { prisma } from "@/lib/prisma";
 import { getDayOfWeekFromDate, getLocalDateStr, toUTCDate } from "@/lib/dates";
 import { MIN_ENTRIES_FOR_PREDICTIONS } from "@/lib/constants";
 import { getHolidayMultiplier } from "@/data/holidays";
-import type { Holiday } from "@/data/holidays";
-
-export type ProductPrediction = {
-  product: string;
-  productId: string;
-  predictedQuantity: number;
-  unit: string | null;
-  confidence: number;
-  holidayAdjusted?: boolean;
-  breakdown?: {
-    weekdayAvg: number;
-    recentAvg: number;
-    holidayMultiplier: number;
-  };
-};
 
 export type DayPrediction = {
   date: string;
@@ -117,72 +102,6 @@ async function getProductSalesHistory(
       dayOfWeek: getDayOfWeekFromDate(new Date(e.date)),
       quantity: e.items.reduce((s, i) => s + i.quantity, 0),
     }));
-}
-
-export async function predictNextDay(
-  businessId: string,
-  timezone: string,
-  region: string = "AU-VIC"
-): Promise<{ predictions: ProductPrediction[]; dataPoints: number; holiday: Holiday | null } | null> {
-  const entryCount = await prisma.salesEntry.count({ where: { businessId } });
-  if (entryCount < MIN_ENTRIES_FOR_PREDICTIONS) return null;
-
-  const products = await prisma.product.findMany({
-    where: { businessId, isActive: true },
-    select: { id: true, name: true, defaultUnit: true },
-  });
-
-  // Tomorrow in the user's timezone
-  const todayStr = getLocalDateStr(timezone);
-  const todayDate = toUTCDate(todayStr);
-  const tomorrowDate = new Date(todayDate);
-  tomorrowDate.setUTCDate(tomorrowDate.getUTCDate() + 1);
-  const targetWeekday = tomorrowDate.getUTCDay();
-
-  const predictions: ProductPrediction[] = [];
-
-  for (const product of products) {
-    const history = await getProductSalesHistory(businessId, product.id, 60, timezone);
-    if (history.length === 0) continue;
-
-    const sameWeekday = history
-      .filter((h) => h.dayOfWeek === targetWeekday)
-      .slice(0, 4)
-      .map((h) => h.quantity);
-
-    const recent = history.slice(0, 7).map((h) => h.quantity);
-
-    const predicted = calculatePrediction(sameWeekday, recent);
-    if (predicted <= 0) continue;
-
-    // Apply holiday multiplier
-    const tomorrowStr = tomorrowDate.toISOString().split("T")[0];
-    const { multiplier } = getHolidayMultiplier(tomorrowStr, region);
-    const adjustedPrediction = Math.round(predicted * multiplier);
-
-    predictions.push({
-      product: product.name,
-      productId: product.id,
-      predictedQuantity: adjustedPrediction,
-      unit: product.defaultUnit,
-      confidence: calculateConfidence(sameWeekday, recent),
-      holidayAdjusted: multiplier !== 1.0,
-      breakdown: {
-        weekdayAvg: Math.round(mean(sameWeekday) * 10) / 10,
-        recentAvg: Math.round(mean(recent) * 10) / 10,
-        holidayMultiplier: multiplier,
-      },
-    });
-  }
-
-  const tomorrowStr = tomorrowDate.toISOString().split("T")[0];
-  const { holiday } = getHolidayMultiplier(tomorrowStr, region);
-
-  return {
-    predictions: predictions.sort((a, b) => b.predictedQuantity - a.predictedQuantity),
-    dataPoints: entryCount,
-    holiday,
-  };
 }
 
 export async function predictNextWeek(
