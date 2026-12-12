@@ -141,6 +141,7 @@ During the migration (ADR-023 §3), the browser keeps calling same-origin `/api/
 | `/api/business` | `/me/business` | #36 |
 | `/api/account` | `/me` (`DELETE`) | #36 |
 | `/api/sales/*` | `/sales/*` (list, save, delete, export; `parse` since #38) | #37, #38 |
+| `/api/dashboard` | `/dashboard` | #39 |
 
 - **Switch:** a slice adds its entry in the same App deploy that moves its callers. `beforeFiles` rewrites run before the filesystem, so the entry wins over a Legacy route that still exists.
 - **Rollback:** revert the entry while the Legacy route still exists.
@@ -201,7 +202,7 @@ Two parsers with automatic fallback, in the API's `src/sales/`; `POST /sales/par
 
 ### 6.2 Prediction Engine (ADR-006, ADR-015)
 
-`forecast-model.ts` in the API's `src/forecasts/` (still `services/prediction-engine.ts` for the Legacy dashboard): statistical demand prediction with holiday awareness.
+`forecast-model.ts` in the API's `src/forecasts/`: statistical demand prediction with holiday awareness. The Legacy weekly email keeps its own copy in `services/prediction-engine.ts` until #42.
 
 **Algorithm:** Weighted blend of weekday pattern (60%) + recent trend (40%), then holiday multiplier applied.
 - Weekday signal: average of last 4 same-weekday occurrences
@@ -214,7 +215,7 @@ Two parsers with automatic fallback, in the API's `src/sales/`; `POST /sales/par
 
 ### 6.3 Insight Generator (ADR-005, ADR-011)
 
-`src/insights/` in the API (still `services/insight-generator.ts` for the Legacy dashboard): LLM-powered with template fallback.
+`src/insights/` in the API: LLM-powered with template fallback.
 
 **LLM mode:** Sends aggregated analytics data to Claude, asks for 3-5 natural language insights as JSON. Cached in DB with `generationMethod: "llm"`.
 
@@ -351,134 +352,57 @@ The Amplify SSR Lambda execution role has a least-privilege inline policy granti
 
 ## 11. Build and Deployment
 
-### 11.1 Workspace and task graph
+Each setting's reason is a comment beside it; this section maps where things are defined and the rules that span files. Procedures (preview branches, rollback, migrations, `cdk deploy`, rotating secrets) are in [CONTRIBUTING](../CONTRIBUTING.md).
 
-The repo is a pnpm workspace (`apps/*`, `packages/*`, `infra`) with Turborepo (`turbo.json`). Root scripts run each task across all packages:
+### 11.1 Where it's defined
 
-| Task | What runs | Order |
+| What | Defined in | Deployed by |
 |---|---|---|
-| `build` | `@freshcast/db`: `prisma generate && tsc` · `@freshcast/shared`: `tsc` · `@freshcast/web`: `next build && node scripts/materialize-next-aliases.mjs` · `@freshcast/api`: `nest build` | Dependencies first (`^build`) |
-| `lint`, `typecheck`, `test`, `dev` | Per package | After dependencies are built |
-| `synth` (`@freshcast/infra#synth`) | `cdk synth` in `infra` only: the CloudFormation templates for the API's infrastructure (§12), uncached because the result depends on AWS credentials and cached lookups | Nothing to build first |
-| `@freshcast/api#test:e2e` | The API's e2e tests, uncached. Scoped to the API, so `turbo run test:e2e` doesn't start the web app's Playwright journeys (run those with `pnpm --filter @freshcast/web test:e2e`) | After dependencies are built |
+| Task graph | `turbo.json` | n/a |
+| CI and the API deploy | `.github/workflows/ci.yml` | n/a |
+| The App | `amplify.yml`, `apps/web/scripts/materialize-next-aliases.mjs` | Amplify, on every merge to `main` |
+| The API image | `apps/api/Dockerfile` | CI's `deploy-api` job |
+| `FreshcastApi`: VPC, ALB, ECS Fargate service, `api.` record | `infra/lib/api-stack.ts`, `infra/lib/config.ts` | CI's `deploy-api` job; by hand only as break-glass |
+| `FreshcastShared`: the `freshcast-api` ECR repository | `infra/lib/shared-stack.ts` | By hand, after its pull request merges |
+| `FreshcastAccount`: GitHub OIDC, CI's roles, the cost budget | `infra/lib/account-stack.ts` | By hand, so CI can't change its own permissions |
 
-- **Compiled packages:** both packages compile to `dist/`, with `exports` pointing types at `apps/web/src/` and runtime at `dist/`.
-- **Caching:** Turborepo caches task outputs (`.next/**`, `dist/**`, and the generated Prisma client), so unchanged packages are skipped.
-- **Environment mode:** `envMode: loose` passes the full environment to tasks, as plain `next build` did. `.env*` files count as build inputs.
+Outside code: the Amplify App and its environment variables, the `freshcast.site` hosted zone (registered at Namecheap, delegated to Route 53, shared with Amplify), the Secrets Manager secrets, the `/freshcast/budget-alert-email` SSM parameter, and the ruleset on `main`. Stacks reference them and never create them.
+
+`turbo.json` can't hold comments: `envMode: loose` passes the full environment to tasks, `.env*` files are build inputs, and `synth` and the API's `test:e2e` are uncached because their results depend on AWS and a database.
 
 ### 11.2 CI and branch rules
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and push to `main`: frozen `pnpm install`, then `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` with placeholder env values. The build checks that env vars exist when routes load but never connects to the database.
-
-The `api-e2e` job starts a throwaway Postgres (`apps/api/test/compose.yml`), applies the migrations and runs the API's e2e tests (`turbo run test:e2e --filter=@freshcast/api`). They boot the full `AppModule` with Supertest and check that a session can't read or change another business's rows. The `e2e` and `storybook` jobs run the web app's Playwright journeys and story tests.
-
-The `api-image` job builds the API's production image (§12.4) on an ARM64 runner, starts it against an unmigrated throwaway Postgres and checks `/health/live` and `/health/ready`. Nothing is pushed.
-
-The `infra-diff` job runs on pull requests from this repository only (GitHub gives forks no OIDC token, so their pull requests skip it). It runs `cdk synth` without AWS credentials, then signs in through GitHub OIDC as a read-only role and prints `cdk diff` for every stack to the log and the job summary (§12.3).
-
-On a pull request, a `changes` job (`dorny/paths-filter`) first sorts the changed files into areas, and each job runs only when its area changed: `check` for any change but docs, `storybook` and `e2e` for `apps/web`, `api-e2e` and `api-image` for `apps/api`, `infra-diff` for `infra`. Changes to `packages/*`, dependencies, Turborepo or CI config, or any file outside the known areas run every job. Docs here are Markdown files anywhere (except the PR template, which the `check` tests read), plus `docs/`, `LICENSE`, `.claude/` and `.vscode/`, so a docs-only pull request runs only `scope-guard` and `pr-body`. A skipped job counts as passing for a required check, which is why the filter sits on the jobs and not on the workflow's trigger. If `changes` fails, every job runs. Pushes to `main` run every job except `infra-diff`, which is for pull requests only, and then `deploy-api` when the API or its stack changed (§12.3).
-
-A second job, `scope-guard`, runs `main`'s copy of `scripts/check-ui-scope.mjs` against `main`'s `.github/ui-paths`: on `ui/*` branches it fails the pull request if any changed path falls outside the list, if an allowed file gains a `"use server"` directive, or if a changed line touches auth, Prisma, S3, the session or a redirect; it passes immediately on every other branch. `scope-guard.yml` runs the same check as `scope-guard-main` through `pull_request_target`, and both are required checks, so a pull request that edits `ci.yml` can't skip it. The same script backs a fail-closed Claude Code `PreToolUse` hook (`.claude/settings.json`) that blocks out-of-scope edits on `ui/*` branches as they happen. See [CONTRIBUTING](../CONTRIBUTING.md#ui-only-branches).
-
-A repository ruleset protects `main`: changes arrive through pull requests, the CI `check`, `storybook`, `e2e`, `api-e2e` and `scope-guard` jobs and the `pr-body` check must pass (or be skipped because their area didn't change, or for `pr-body`, because Dependabot opened the pull request), and force-pushes and branch deletion are blocked.
+- **Jobs filter, the trigger doesn't.** A `changes` job sorts a pull request's files into areas and each job runs only for its area. A skipped job counts as passing for a required check, which a workflow that never starts wouldn't. Markdown-only pull requests run just `scope-guard` and `pr-body`.
+- **Required on `main`** (repository ruleset, not in code): `check`, `storybook`, `e2e`, `api-e2e`, `scope-guard` and `pr-body`. Force-pushes and branch deletion are blocked. `scope-guard` also runs as `scope-guard-main` from `main`'s workflow, so a pull request that edits `ci.yml` can't skip it ([CONTRIBUTING](../CONTRIBUTING.md#ui-only-branches)).
+- **No AWS keys in CI.** GitHub OIDC gives each job a short-lived token. `infra-diff` assumes a read-only role that trusts only this repository's pull requests; `deploy-api` assumes the deploy role, which trusts only the `production` GitHub environment, limited to `main`.
+- **Merge rights are the control.** `cdk deploy` acts through the bootstrap's CloudFormation execution role, which has `AdministratorAccess` by default, so nothing in IAM limits the deploy role to `FreshcastApi`. Narrowing it is [#176](https://github.com/Hollin-A/freshcast/issues/176).
 
 ### 11.3 AWS Amplify (production)
 
-`amplify.yml` uses Amplify's monorepo format:
-- **`appRoot: apps/web`.** The Amplify environment variable `AMPLIFY_MONOREPO_APP_ROOT=apps/web` (all branches) must match it.
-- **`buildPath: /`,** so the workspace installs and builds from the repo root.
-- **Node 24** via `nvm install 24 --skip-default-packages`, then `corepack enable` and `pnpm install --frozen-lockfile`.
-- **Hoisted `node_modules`** (`nodeLinker: hoisted`, mirrored in `.npmrc`). Amplify's SSR runtime can't load pnpm's default symlinked layout.
-- **Allowlisted env vars** are written to `apps/web/.env.production` before the build (ADR-017).
-- **Build:** `pnpm turbo run build --filter=@freshcast/web`; artifacts come from `apps/web/.next`.
+- **The SSR runtime doesn't get Amplify's environment variables.** `amplify.yml` writes an allowlist into `apps/web/.env.production` at build time (§10, ADR-017). A new variable the App reads at runtime must be added to that allowlist.
+- **`node_modules` is hoisted** (`nodeLinker: hoisted`, mirrored in `.npmrc`): Amplify's SSR runtime can't load pnpm's symlinked layout.
+- **Turbopack's alias symlinks break** when Amplify flattens the app root, so `materialize-next-aliases.mjs` replaces them with copies after `next build`. Recheck it on Next.js upgrades.
+- **`appRoot: apps/web`** must match the `AMPLIFY_MONOREPO_APP_ROOT` variable in the Amplify console.
 
-**Post-build alias step:** Turbopack externalizes some packages (`@prisma/client`, `pg`, OpenTelemetry hooks) through hashed alias symlinks in `.next/node_modules`, with relative targets sized for the `apps/web` depth. Amplify deploys the app root flattened to `/var/task`, which breaks those links: in #67, every route using these packages failed to load. `scripts/materialize-next-aliases.mjs` replaces the links with real copies, and the build fails if any remain. Recheck it on Next.js upgrades.
-
-Preview branches, rollback and production migrations are procedures, in [CONTRIBUTING](../CONTRIBUTING.md#deploying-the-app).
-
----
-
----
-
-## 12. Infrastructure
-
-The API's AWS infrastructure is defined in code with AWS CDK (TypeScript) in the `infra/` package (`@freshcast/infra`), per ADR-021. CloudFormation deploys it, keeping the state and rolling back failed updates. Nothing for the API is created in the console. The Amplify App and its DNS records, and the existing Secrets Manager secrets, stay outside CDK; stacks reference them and never recreate them.
-
-### 12.1 Stacks
-
-All stacks deploy to one account in the AWS Region `ap-southeast-2`. The account ID is committed in `infra/cdk.json` (`freshcast:awsAccountId`) so `synth` works without AWS credentials.
-
-| Stack | Contents | Deployed by |
-|---|---|---|
-| `FreshcastAccount` | GitHub's OIDC provider; `freshcast-github-cdk-diff`, the read-only role CI assumes on pull requests; `freshcast-github-api-deploy`, the role CI's deploy job assumes on `main` (§12.3); the account's monthly cost budget (USD 60, email alerts at 80% spent and at 100% forecast). Termination protection is on. | Hand, once, with admin credentials (CI can't create the role it signs in with); later changes through pull requests, then deployed by hand after they merge. CI never deploys it, so CI can't change its own permissions. |
-| `FreshcastShared` | Resources every API environment shares: the `freshcast-api` ECR repository (§12.4). CI builds each commit's image once and every environment runs that same image. Termination protection is on, and the repository is retained if the stack is deleted. | Hand, with admin credentials, after a pull request that changes it merges |
-| `FreshcastApi` | One API environment (§12.5): a VPC, the ALB with its certificate, the ECS Fargate service and the `api.freshcast.site` record. Looks up the `freshcast.site` hosted zone. | CI's `deploy-api` job on a push to `main` (§12.3); by hand only as break-glass |
-
-- **DNS:** `freshcast.site` is registered at Namecheap and delegated to a Route 53 hosted zone that Amplify also uses. CDK looks the zone up (`HostedZone.fromLookup`) and owns only the records it creates.
-- **Cached lookups:** lookup results are stored in `infra/cdk.context.json`, which is committed. CI synthesizes before it signs in to AWS, so a lookup missing from that file fails the job instead of calling AWS.
-- **Budget alert address:** the repository is public, so the email address lives in the SSM parameter `/freshcast/budget-alert-email`, which CloudFormation reads at deploy time.
-- **Tags:** every taggable resource in the app's stacks carries `project=freshcast` and `stage` (`account`, `shared` or `production`) for cost tracking. The `CDKToolkit` stack comes from `cdk bootstrap`, outside the app, and isn't tagged.
-- **Staging:** deferred to the start of Stage 4 (ADR-021 §4). `ApiStack` takes one entry of `config.apiEnvironments` (stage, subdomain, secret names), so staging will be a second entry and a second `FreshcastApi` stack from the same code.
-
-### 12.2 Validation
-
-Every synth (CLI and tests) runs CDK's built-in CloudFormation validation and cdk-nag's AWS Solutions rules, and fails on any violation. Acknowledge a finding only on the construct it applies to, with `Validations.of(construct).acknowledge({ id, reason })`. The tests in `infra/test` assert on the synthesized templates with cached lookup values, so `pnpm test` never calls AWS.
-
-### 12.3 CI access
-
-CI holds no AWS keys. GitHub OIDC gives each job a short-lived token, and the `FreshcastAccount` stack's diff role trusts only tokens for this repository's pull requests (`repo:Hollin-A/freshcast:pull_request`). That role may only assume the CDK bootstrap stack's lookup role, which has read-only access; `cdk diff --method template` reads the deployed templates through it. Pull requests from forks get no token and skip the job. The role ARN is the `AWS_CDK_DIFF_ROLE_ARN` repository variable. CONTRIBUTING covers bootstrapping and running `cdk diff` locally.
-
-The `deploy-api` job deploys the API on a push to `main` (#34, ADR-020 D5):
-
-1. **When:** a `deploy-changes` job filters the push against the commit before it. It deploys when `apps/api`, `packages/*`, `infra/`, the root package files, `pnpm-lock.yaml`, `turbo.json` or `ci.yml` changed (Markdown excluded). It also waits for `check`, `api-e2e` and `api-image` to pass, and is skipped while the `AWS_DEPLOY_ROLE_ARN` repository variable is unset.
-2. **Sign-in:** the job runs in the GitHub `production` environment, whose deployment branches are `main` only. The deploy role `freshcast-github-api-deploy` trusts only tokens for that environment (`repo:Hollin-A/freshcast:environment:production`). It may assume the CDK bootstrap's deploy and file-publishing roles, push to and read the `freshcast-api` repository, and get an ECR login token.
-3. **Image:** it pushes the image tagged with the commit SHA, built from the layers `api-image` cached in the same run, so the pushed image is the one that was smoke-tested. A re-run skips the push, because tags are immutable. It then adds the `production-<sha>` tag (§12.4).
-4. **Deploy:** if the commit is no longer the tip of `main`, the job skips the deploy and succeeds, so a slow run for an older push can't overwrite a newer one. Otherwise it runs `cdk deploy FreshcastApi --exclusively --parameters ImageTag=<sha>`. CloudFormation waits for the ECS service to be stable, and the circuit breaker rolls back tasks that can't start, so a failed rollout fails the job.
-5. **Check:** it fails unless `/health/live` reports the new SHA and `/health/ready` returns 200 within about five minutes.
-
-A `deploy-production` concurrency group runs one deploy at a time; a newer one waits instead of stopping one halfway, and replaces any older run still waiting. The job never runs migrations ([CONTRIBUTING](../CONTRIBUTING.md#infrastructure-aws-cdk)).
-
-**Privilege:** `cdk deploy` makes changes through the bootstrap's CloudFormation execution role, which has `AdministratorAccess` by default. So the deploy role can, through CloudFormation, change almost anything in the account. Nothing in IAM limits it to `FreshcastApi`; the workflow names that stack. The control is who can merge to `main`: the ruleset on `main` (§11.2) and the `production` environment's branch rule. Narrowing the execution policy is #176.
-
-### 12.4 API image
-
-`apps/api/Dockerfile` builds the image Fargate runs, for ARM64 (ADR-021). It has three stages:
-
-1. **prune:** `turbo prune @freshcast/api --docker` writes a partial monorepo with only the API, `@freshcast/db`, `@freshcast/shared` and a lockfile trimmed to match, so changes to the App's dependencies don't invalidate the install cache.
-2. **build:** installs from the pruned manifests, builds the API and its workspace dependencies (including `prisma generate`), then `pnpm deploy --prod` copies the API with its production dependencies, at the lockfile's versions, and the workspace packages' built `dist/`.
-3. **runtime:** `node:24-alpine`, with its Alpine packages upgraded at build time (security fixes reach Alpine before the base image is rebuilt; CI rebuilds this stage without cache so the upgrade always runs), and `tini` as PID 1, so ECS's SIGTERM reaches Node and the shutdown hooks run. It runs `node dist/main.js` as the non-root `node` user on port 4000.
-
-The image holds no secrets or config: `DATABASE_URL`, `AUTH_SECRET` and the rest come from the environment when it starts (ADR-018). It doesn't run migrations. `@prisma/client` declares the Prisma CLI and TypeScript as peer dependencies, so they ship in the image although nothing runs them.
-
-Images go to the `freshcast-api` ECR repository in `FreshcastShared`:
-
-- **Immutable tags:** an image's tag is its git SHA, so a tag always names the same image, and a push that reuses one fails with `ImageTagAlreadyExistsException`. The deploy job skips the push when the tag already exists, so a re-run of the same commit works (§12.3).
-- **Scan on push:** ECR's free basic scanning checks each image for known CVEs.
-- **Lifecycle:** untagged images (failed or replaced pushes) expire after 1 day. Every deploy tags the image it runs `production-<sha>` (the `deploy-api` job does; a deploy by hand must too, see [CONTRIBUTING](../CONTRIBUTING.md#infrastructure-aws-cdk)), and the last 10 images with that tag are kept however many newer images are pushed, so the running image and its rollbacks can't expire. Of the other images, the last 10 are kept.
-- **Retained:** deleting the stack leaves the repository and its images.
-
-### 12.5 API service
-
-`FreshcastApi` runs the API on ECS Fargate behind an Application Load Balancer (ADR-021 §1, #33):
+### 11.4 The API in AWS
 
 ```text
 https://api.freshcast.site ─▶ ALB :443 (ACM certificate; :80 redirects to :443)
-                                │  target group: HTTP :4000, health check GET /health/live
+                                │  health check GET /health/live
                                 ▼
-                          Fargate task (ARM64, 0.25 vCPU, 512 MiB, public IP)
-                                │  outbound through the internet gateway
+                          Fargate task (ARM64, public IP, no NAT gateway)
+                                │
                                 ▼
                           Neon · ECR · Secrets Manager · Claude
 ```
 
-- **Network:** a VPC with two public subnets (`ap-southeast-2a`, `-2b`; an ALB needs two) and no NAT gateway (ADR-020 D5). The task has a public IP so it can reach ECR, Secrets Manager and Neon, but its security group admits only the ALB, on port 4000. VPC flow logs go to CloudWatch Logs for a month.
-- **Health:** the target group checks `/health/live`, never `/health/ready`, so a database outage doesn't make ECS replace healthy tasks (ADR-023 §7). The grace period is 120s, longer than the API's startup database retries (about 55s at worst).
-- **Deploys:** rolling, one task. ECS starts the new task, waits for it to pass the health check, then stops the old one (minimum 100%, maximum 200%). The deployment circuit breaker rolls back a deploy whose tasks can't start; a bad `DATABASE_URL`, for example, makes the startup database check exit the process.
-- **Image:** the stack parameter `ImageTag` (a git SHA) picks the `freshcast-api` image, and `APP_VERSION` is set to the same value so `/health/live` reports it. CDK owns the tag: a deploy passes `--parameters ImageTag=<sha>` (§12.3), and a deploy without it keeps the previous value, so `cdk diff` on a pull request never shows an image change. The parameter has no default.
-- **Secrets:** created by hand in Secrets Manager and only referenced by CDK (ADR-021).
-  - Execution role (ECS, when a task starts): `freshcast/database-url` and `freshcast/auth-secret`, injected as `DATABASE_URL` and `AUTH_SECRET`. `AUTH_SECRET` must equal the App's (ADR-023 §10).
-  - Task role (the API, while it runs): `freshcast/anthropic-api-key`, read by `SecretsService` (ADR-018). Nothing else: SES permissions come with #42 and #46.
-  - ECS reads secrets only when a task starts, so a changed value needs new tasks: `aws ecs update-service --force-new-deployment` ([CONTRIBUTING](../CONTRIBUTING.md#infrastructure-aws-cdk)). `cdk deploy` with an unchanged template starts none.
-  - Stacks reference each secret by its complete ARN: `config.apiEnvironments` holds the name with the 6-character suffix Secrets Manager adds (`freshcast/auth-secret-pZBxRx`). A name alone isn't safe as an ARN: Secrets Manager reads one ending in a hyphen and 6 characters as complete, so `freshcast/auth-secret` would mean a secret called `freshcast/auth`. Changing a value keeps the suffix; recreating a secret changes it, and `config.ts` must follow.
-- **Logs:** the container writes to a log group named by CloudFormation (the stack's `LogGroupName` output; 30 days, retained if the stack is deleted). A fixed name would make a recreated stack fail, because the retained group would already exist.
-- **Acknowledged cdk-nag findings:** open ingress on the ALB (a public API, 443 and a redirect on 80), no ALB access logs and no Container Insights (the API logs every request with its ID; both add cost; revisit with Stage 7 hardening), plain environment variables (only port and version; Fargate sets `AWS_REGION` itself), and `ecr:GetAuthorizationToken` on `*` (it has no resource-level permissions).
+One AWS account in `ap-southeast-2`, one task, rolling deploys with the circuit breaker on. A push to `main` that changes the API, the packages it builds from, `infra/`, dependencies or `ci.yml` deploys it: `deploy-api` pushes the image built and smoke-tested in the same run, then deploys only if its commit is still the tip of `main`, and fails unless `/health/live` reports the new SHA and `/health/ready` returns 200.
+
+- **Build once, deploy many.** Each commit's image is built once and tagged with its SHA; tags are immutable. The deploy adds `production-<sha>`, which the ECR lifecycle rule keeps, so rollbacks can't expire.
+- **`ImageTag` is a stack parameter.** Only the deploy passes it, so `cdk diff` on a pull request never shows an image change.
+- **Liveness and readiness differ.** The ALB checks `/health/live`, so a database outage doesn't make ECS replace healthy tasks; the deploy check also needs `/health/ready`.
+- **Nothing runs migrations.** Not the build, the image or the deploy; applying one is a deliberate step ([CONTRIBUTING](../CONTRIBUTING.md#database-schema-changes)).
+- **Secrets are created by hand and referenced by complete ARN** (name plus Secrets Manager's 6-character suffix, in `config.ts`). ECS reads them only when a task starts, so a changed value needs a forced new deployment.
+- **Synth never calls AWS.** Lookups are committed in `infra/cdk.context.json`, and every synth runs cdk-nag and CloudFormation validation. Acknowledge a finding only on its construct, with its reason.
+- **Tags:** `project=freshcast` and `stage` on every taggable resource, for cost tracking.
+- **Staging** is deferred (ADR-021 §4): it will be a second entry in `config.apiEnvironments` and a second `FreshcastApi` stack.

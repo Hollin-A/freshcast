@@ -1,16 +1,17 @@
 import { expect, fn } from "storybook/test";
+import { IconCircleCheck } from "@tabler/icons-react";
 import preview from "#.storybook/preview";
 import { Button } from "./button";
+
+const variants = ["primary", "secondary", "outline", "gray", "none", "destructive"] as const;
+const sizes = ["xs", "sm", "md", "lg"] as const;
 
 const meta = preview.meta({
   component: Button,
   args: { children: "Save sales", onClick: fn() },
   argTypes: {
-    variant: {
-      control: "select",
-      options: ["default", "outline", "secondary", "ghost", "destructive", "link", "dark"],
-    },
-    size: { control: "select", options: ["xs", "sm", "default", "lg"] },
+    variant: { control: "select", options: variants },
+    size: { control: "select", options: sizes },
   },
 });
 
@@ -24,13 +25,11 @@ export const Default = meta.story({
 export const Variants = meta.story({
   render: (args) => (
     <div className="flex flex-wrap gap-2">
-      <Button {...args}>Default</Button>
-      <Button {...args} variant="outline">Outline</Button>
-      <Button {...args} variant="secondary">Secondary</Button>
-      <Button {...args} variant="ghost">Ghost</Button>
-      <Button {...args} variant="destructive">Destructive</Button>
-      <Button {...args} variant="link">Link</Button>
-      <Button {...args} variant="inverse">Inverse</Button>
+      {variants.map((variant) => (
+        <Button key={variant} {...args} variant={variant}>
+          {variant}
+        </Button>
+      ))}
     </div>
   ),
 });
@@ -38,10 +37,12 @@ export const Variants = meta.story({
 export const Sizes = meta.story({
   render: (args) => (
     <div className="flex items-center gap-2">
-      <Button {...args} size="xs">Extra small</Button>
-      <Button {...args} size="sm">Small</Button>
-      <Button {...args}>Default</Button>
-      <Button {...args} size="lg">Large</Button>
+      {sizes.map((size) => (
+        <Button key={size} {...args} size={size}>
+          <IconCircleCheck aria-hidden />
+          {size}
+        </Button>
+      ))}
     </div>
   ),
 });
@@ -50,5 +51,13 @@ export const Disabled = meta.story({
   args: { disabled: true },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "Save sales" })).toBeDisabled();
+  },
+});
+
+// Tab to the button: focus is an outline with an offset (ADR-024 §5)
+export const Focused = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.tab();
+    await expect(canvas.getByRole("button", { name: "Save sales" })).toHaveFocus();
   },
 });

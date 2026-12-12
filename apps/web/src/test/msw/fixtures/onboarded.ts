@@ -9,8 +9,7 @@ const products = [
   { id: "prod_chicken", name: "Whole chicken", isActive: true, avgPerDay: 5.3, trend: 12 },
   { id: "prod_sausage", name: "Sausages", defaultUnit: "kg", isActive: true, avgPerDay: 3.1, trend: 0 },
 ] satisfies Scenario["products"];
-// Unset fields are omitted in the API's Products and Sales entries, but the
-// dashboard still comes from the Legacy API, where a missing unit is null.
+// Unset fields, such as Whole chicken's unit, are omitted, as the API sends them.
 
 // Fixed quantities per product for the last 14 days, oldest first.
 const DAILY: Record<string, number[]> = {
@@ -48,6 +47,7 @@ const forecastPredictions = [
   { product: "Whole chicken", productId: "prod_chicken", predictedQuantity: 6, unit: null, confidence: 0.74 },
   { product: "Sausages", productId: "prod_sausage", predictedQuantity: 3, unit: "kg", confidence: 0.69 },
 ];
+const unitOf = (unit: string | null | undefined) => (unit ? { unit } : {});
 
 const today = sales[0];
 
@@ -55,94 +55,90 @@ export const onboarded: Scenario = {
   business: { id: "biz_onboarded", name: "Hilltop Butchers", type: "BUTCHER" },
   products,
   sales,
-  dayForecast: {
-    forecastDate: fixtureDate(1),
-    predictions: forecastPredictions,
-    dataPoints: 14,
-    generatedAt: `${FIXTURE_TODAY}T19:00:00.000Z`,
-  },
   dashboard: {
-    hasAnySales: true,
     totalEntries: sales.length,
-    todaySummary: {
+    today: {
       date: FIXTURE_TODAY,
-      totalItems: today.items.length,
       totalQuantity: sum(today.items.map((i) => i.quantity)),
-      items: today.items.map((i) => ({ product: i.product.name, quantity: i.quantity, unit: i.unit ?? null })),
+      items: today.items.map((i) => ({
+        productId: i.product.id,
+        product: i.product.name,
+        quantity: i.quantity,
+        ...unitOf(i.unit),
+      })),
     },
-    weekSummary: {
+    week: {
       totalQuantity: sum(thisWeek),
       previousWeekQuantity: sum(lastWeek),
       changePercent: weekChange,
-      dailyBreakdown: thisWeek.map((totalQuantity, i) => ({ date: fixtureDate(i - 6), totalQuantity })),
+      days: thisWeek.map((quantity, i) => ({ date: fixtureDate(i - 6), quantity })),
     },
     topProducts: products.map((p, i) => ({
-      product: p.name,
       productId: p.id,
-      totalQuantity: sum(DAILY[p.id].slice(7)),
-      unit: p.defaultUnit ?? null,
+      product: p.name,
+      quantity: sum(DAILY[p.id].slice(7)),
+      ...unitOf(p.defaultUnit),
       rank: i + 1,
     })),
-    forecast: {
-      forecastDate: fixtureDate(1),
-      predictions: forecastPredictions.map((p) => {
+    nextDayForecast: {
+      date: fixtureDate(1),
+      dataPoints: 14,
+      forecasts: forecastPredictions.map((p) => {
         const pastWeek = DAILY[p.productId].slice(7);
         const recentAvg = Math.round((sum(pastWeek) / 7) * 10) / 10;
-        const change = Math.round(((p.predictedQuantity - recentAvg) / recentAvg) * 100);
         return {
-          ...p,
+          productId: p.productId,
+          product: p.product,
+          ...unitOf(p.unit),
+          quantity: p.predictedQuantity,
+          confidence: p.confidence,
           holidayAdjusted: false,
+          breakdown: { weekdayAvg: p.predictedQuantity, recentAvg, holidayMultiplier: 1 },
           pastWeek,
           recentAvg,
-          trend: `${change > 0 ? "+" : ""}${change}%`,
-          breakdown: { weekdayAvg: p.predictedQuantity, recentAvg, holidayMultiplier: 1 },
+          trend: Math.round(((p.predictedQuantity - recentAvg) / recentAvg) * 100),
         };
       }),
-      dataPoints: 14,
-      holiday: null,
     },
-    weeklyForecast: forecastPredictions.map((p) => ({
-      product: p.product,
+    weekAheadForecast: forecastPredictions.map((p) => ({
       productId: p.productId,
-      unit: p.unit,
-      daily: Array.from({ length: 7 }, (_, i) => {
-        const date = fixtureDate(i + 1);
-        return {
-          date,
-          dayOfWeek: new Date(`${date}T00:00:00.000Z`).toLocaleDateString("en-US", {
-            weekday: "short",
-            timeZone: "UTC",
-          }),
-          predictedQuantity: p.predictedQuantity + (i % 3) - 1,
-        };
-      }),
+      product: p.product,
+      ...unitOf(p.unit),
+      days: Array.from({ length: 7 }, (_, i) => ({
+        date: fixtureDate(i + 1),
+        quantity: p.predictedQuantity + (i % 3) - 1,
+      })),
     })),
     insights: [
       {
         id: "ins_trend",
         type: "TREND",
         content: "Whole chicken sales up 12%",
+        generationMethod: "template",
         metadata: { productId: "prod_chicken", change: 12, description: "Biggest mover this week." },
       },
       {
         id: "ins_comparison",
         type: "COMPARISON",
         content: `Total sales up ${Math.round(weekChange)}% vs last week`,
+        generationMethod: "template",
         metadata: { thisTotal: sum(thisWeek), prevTotal: sum(lastWeek), description: "Momentum is building." },
       },
       {
         id: "ins_top",
         type: "TOP_PRODUCTS",
         content: "Top 3 drive 87% of volume",
+        generationMethod: "template",
         metadata: { concentration: 87, description: "Focus your prep there." },
       },
       {
         id: "ins_summary",
         type: "SUMMARY",
         content: `${sum(thisWeek)} units this week`,
+        generationMethod: "template",
         metadata: { totalUnits: sum(thisWeek), productCount: 4, description: "Across 4 products." },
       },
     ],
-    lastUpdated: `${FIXTURE_TODAY}T19:00:00.000Z`,
+    insightsGeneratedAt: `${FIXTURE_TODAY}T19:00:00.000Z`,
   },
 };

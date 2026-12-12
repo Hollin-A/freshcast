@@ -1,6 +1,5 @@
 import type { BUSINESS_TYPES } from "@freshcast/shared";
 import type { DashboardData } from "@/hooks/use-dashboard";
-import type { DayForecast } from "@/hooks/use-predictions";
 import type { Product } from "@/hooks/use-products";
 import type { SalesEntry } from "@/hooks/use-sales";
 
@@ -12,8 +11,6 @@ export type Scenario = {
   products: Product[];
   sales: SalesEntry[];
   dashboard: DashboardData;
-  /** `null` makes /api/predictions answer 422, as with under 5 days of sales. */
-  dayForecast: DayForecast | null;
 };
 
 /** Fixtures are pinned to one date so stories and screenshots stay stable. */

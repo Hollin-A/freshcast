@@ -43,7 +43,7 @@ function toRecord(p: Scenario["products"][number]): ProductRecord {
 }
 
 export function createHandlers(scenario: Scenario = onboarded) {
-  const { business, products, sales, dashboard, dayForecast } = scenario;
+  const { business, products, sales, dashboard } = scenario;
   const findProduct = (id: string) => products.find((p) => p.id === id);
 
   return [
@@ -76,18 +76,13 @@ export function createHandlers(scenario: Scenario = onboarded) {
       );
     }),
     http.post("/api/demo", () =>
-      dashboard.hasAnySales
+      dashboard.totalEntries > 0
         ? fail(409, "CONFLICT", "Demo data can only be loaded on an empty account")
         : ok({ message: "Demo data loaded. Your dashboard is ready." }, { status: 201 }),
     ),
 
-    // Dashboard and predictions
-    http.get("/api/dashboard", () => ok(dashboard)),
-    http.get("/api/predictions", () =>
-      dayForecast
-        ? ok(dayForecast)
-        : fail(422, "INSUFFICIENT_DATA", "Log at least 5 days of sales to see predictions"),
-    ),
+    // Dashboard: served by the API's GET /dashboard (#39).
+    http.get("/api/dashboard", () => HttpResponse.json(dashboard)),
 
     // Products: served by the API (#36), so plain resources and Problem
     // Details. Like the API, a name differing only in case is a conflict.

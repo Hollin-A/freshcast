@@ -10,7 +10,7 @@ export interface EntryTotals {
 /**
  * Adds up each Sales entry's items per Product, keeping the entries' order.
  * The Legacy forecast reads history one point per Sales entry, not per day
- * (ADR-023 §2), so this isn't Sales history (Architecture §6.9); #165
+ * (ADR-023 §2), so this isn't Sales history (Architecture §6.8); #165
  * replaces it.
  */
 export function totalEntries(
