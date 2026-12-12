@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { THEME_COLOR } from "@/components/shared/theme-color";
+import { LAUNCH_BACKGROUND, THEME_COLOR } from "@/components/shared/theme-color";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -9,15 +9,9 @@ export default function manifest(): MetadataRoute.Manifest {
       "AI-powered sales tracking and demand prediction for small businesses",
     start_url: "/dashboard",
     display: "standalone",
-    background_color: THEME_COLOR,
+    background_color: LAUNCH_BACKGROUND,
     theme_color: THEME_COLOR,
     icons: [
-      {
-        src: "/apple-touch-icon.png",
-        sizes: "180x180",
-        type: "image/png",
-        purpose: "any",
-      },
       {
         src: "/icons/icon-192.png",
         sizes: "192x192",

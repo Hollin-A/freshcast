@@ -3,6 +3,7 @@ import { getMessages, getLocale } from "next-intl/server";
 import { Toaster } from "sonner";
 import { Providers } from "@/components/providers";
 import { ServiceWorkerRegister } from "@/components/shared/sw-register";
+import { LAUNCH_SCREENS } from "@/components/shared/launch-screens";
 import { THEME_COLOR } from "@/components/shared/theme-color";
 import { fontVariables } from "./fonts";
 import "./globals.css";
@@ -15,15 +16,15 @@ export const metadata: Metadata = {
     capable: true,
     statusBarStyle: "default",
     title: "Freshcast",
+    startupImage: LAUNCH_SCREENS,
   },
   formatDetection: {
     telephone: false,
   },
   icons: {
-    apple: [
-      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
-      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
-    ],
+    // Next adds src/app/favicon.ico for browsers without SVG favicons.
+    icon: [{ url: "/icons/favicon.svg", type: "image/svg+xml" }],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
 };
 

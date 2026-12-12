@@ -1,30 +1,42 @@
+import Image from "next/image";
+import { cn } from "@/lib/utils";
+
+// The lockup's aspect ratio in packages/brand/logo (1950.42 × 587.94).
+const ASPECT = 1950.42 / 587.94;
+
 interface FCLogoProps {
-  size?: number;
+  /** Height in CSS pixels; the width follows the lockup's ratio. */
+  height?: number;
+  /**
+   * "appearance" shows the green tile in light and the white tile in dark.
+   * "reversed" is the white lockup for a green background, such as the
+   * launch screen, in both Appearances.
+   */
+  variant?: "appearance" | "reversed";
+  className?: string;
 }
 
-function FCMark({ size = 24 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 40 40" fill="none" className="text-text-action">
-      <path d="M20 36V18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M20 22C14 22 10 18 10 14C15 14 20 16 20 22Z" fill="currentColor" />
-      <path d="M20 22C26 22 30 18 30 14C25 14 20 16 20 22Z" fill="currentColor" opacity="0.85" />
-      <path d="M20 18C15 18 12 14 12 10C16 10 20 12 20 18Z" fill="currentColor" opacity="0.7" />
-      <path d="M20 18C25 18 28 14 28 10C24 10 20 12 20 18Z" fill="currentColor" opacity="0.7" />
-      <circle cx="20" cy="8" r="2.5" fill="currentColor" />
-    </svg>
+// The images are copies of packages/brand/logo, generated into public/brand
+// with the App's icons (#100).
+export function FCLogo({ height = 32, variant = "appearance", className }: FCLogoProps) {
+  const width = Math.round(height * ASPECT);
+  const image = (src: string, visibility?: string) => (
+    <Image
+      src={src}
+      alt="Freshcast"
+      width={width}
+      height={height}
+      unoptimized
+      priority
+      className={cn(visibility, className)}
+    />
   );
-}
 
-export function FCLogo({ size = 20 }: FCLogoProps) {
+  if (variant === "reversed") return image("/brand/lockup-reversed.svg");
   return (
-    <div className="inline-flex items-center gap-2">
-      <FCMark size={size + 4} />
-      <span
-        className="font-semibold tracking-tight text-text-headings"
-        style={{ fontSize: size }}
-      >
-        Freshcast
-      </span>
-    </div>
+    <>
+      {image("/brand/lockup.svg", "dark:hidden")}
+      {image("/brand/lockup-dark.svg", "hidden dark:block")}
+    </>
   );
 }

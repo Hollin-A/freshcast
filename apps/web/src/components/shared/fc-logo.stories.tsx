@@ -7,4 +7,15 @@ const meta = preview.meta({
 
 export const Default = meta.story();
 
-export const Large = meta.story({ args: { size: 32 } });
+export const Large = meta.story({ args: { height: 44 } });
+
+export const Reversed = meta.story({
+  args: { variant: "reversed", height: 44 },
+  decorators: [
+    (Story) => (
+      <div className="bg-surface-inverse p-6">
+        <Story />
+      </div>
+    ),
+  ],
+});
