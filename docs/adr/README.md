@@ -28,7 +28,7 @@ This directory contains the architectural decisions made for Freshcast.
 | [020](020-dedicated-nestjs-backend.md) | Dedicated NestJS Backend (Incremental Migration from Next.js API Routes) | Accepted (D5/D9 refined by ADR-021; parity and Stage 5 superseded by ADR-023) |
 | [021](021-api-hosting-and-infrastructure-as-code.md) | API Hosting on ECS Fargate, Infrastructure as Code with AWS CDK | Accepted |
 | [022](022-app-and-landing-site-domains.md) | App on `app.freshcast.site`, Landing Site at the Root Domain | Accepted |
-| [023](023-api-contract-owned-by-nestjs.md) | API Contract Owned by the NestJS API | Accepted |
+| [023](023-api-contract-owned-by-nestjs.md) | API Contract Owned by the NestJS API | Accepted (the status for a turned-off feature in §6 superseded by ADR-026) |
 | [024](024-brand-and-appearance.md) | The Brand from the Figma Design System, with Light and Dark Appearance | Accepted |
 | [025](025-business-scoping-through-a-scoped-prisma-client.md) | Business Scoping Through a Scoped Prisma Client | Accepted |
 | [026](026-feature-flags-and-kill-switches.md) | Feature Flags and Kill Switches | Accepted |

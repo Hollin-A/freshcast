@@ -3,6 +3,8 @@
 ## Status
 Accepted. Partially supersedes [ADR-020](020-dedicated-nestjs-backend.md): the API no longer reproduces the Legacy API's response shapes, Stage 5 is reduced, and the D3 bridge is pinned. D8 is refined.
 
+*Partially superseded by [ADR-026](026-feature-flags-and-kill-switches.md): a feature turned off by its kill switch answers 503 with `FEATURE_DISABLED`, not 404 (§6 Errors).*
+
 ## Date
 2026-10-22
 
