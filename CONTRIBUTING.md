@@ -244,7 +244,7 @@ Merges to `main` deploy the App to production through AWS Amplify (see [Deployin
 
 ## Deploying the App
 
-Amplify builds and deploys every merge to `main` ([Architecture §11.3](docs/ARCHITECTURE.md#113-aws-amplify-production)). The API deploys through CI (see [Infrastructure](#infrastructure-aws-cdk)), and production migrations are a separate step (see [Database schema changes](#database-schema-changes)).
+Amplify builds and deploys every merge to `main` ([Architecture §11.3](docs/ARCHITECTURE.md#113-aws-amplify-production)). The `smoke-web` workflow then waits for the App to serve the new commit and checks that its pages and route handlers load; if it fails, you get the failed-run email. It runs only while the `APP_URL` repository variable holds the App's origin (now `https://freshcast.site`; `https://app.freshcast.site` after the domain cutover, #107). The API deploys through CI (see [Infrastructure](#infrastructure-aws-cdk)), and production migrations are a separate step (see [Database schema changes](#database-schema-changes)).
 
 ### Preview branches
 
@@ -261,4 +261,9 @@ Ordinary code changes don't need a preview; CI covers them.
 ### Rollback
 
 Amplify's "Redeploy this version" **rebuilds** that commit with the current environment variables. A commit from before the monorepo needs `AMPLIFY_MONOREPO_APP_ROOT` removed first.
+
+When `smoke-web` fails, its error says which kind of failure it was:
+
+- **"never served `<sha>`":** the Amplify build or deploy for that commit failed, and the previous deploy is still live. Read the Amplify build log, fix the cause, and push again.
+- **"`<path>` returned `<status>`":** the commit is live and broken. Redeploy the last good version in Amplify, then revert or fix on `main`. Pushing the fix runs the check again.
 

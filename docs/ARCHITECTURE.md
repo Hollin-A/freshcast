@@ -361,6 +361,7 @@ Each setting's reason is a comment beside it; this section maps where things are
 | Task graph | `turbo.json` | n/a |
 | CI and the API deploy | `.github/workflows/ci.yml` | n/a |
 | The App | `amplify.yml`, `apps/web/scripts/materialize-next-aliases.mjs` | Amplify, on every merge to `main` |
+| The App's post-deploy smoke check | `.github/workflows/smoke-web.yml` | n/a |
 | The API image | `apps/api/Dockerfile` | CI's `deploy-api` job |
 | `FreshcastApi`: VPC, ALB, ECS Fargate service, `api.` record | `infra/lib/api-stack.ts`, `infra/lib/config.ts` | CI's `deploy-api` job; by hand only as break-glass |
 | `FreshcastShared`: the `freshcast-api` ECR repository | `infra/lib/shared-stack.ts` | By hand, after its pull request merges |
@@ -383,6 +384,7 @@ Outside code: the Amplify App and its environment variables, the `freshcast.site
 - **`node_modules` is hoisted** (`nodeLinker: hoisted`, mirrored in `.npmrc`): Amplify's SSR runtime can't load pnpm's symlinked layout.
 - **Turbopack's alias symlinks break** when Amplify flattens the app root, so `materialize-next-aliases.mjs` replaces them with copies after `next build`. Recheck it on Next.js upgrades.
 - **`appRoot: apps/web`** must match the `AMPLIFY_MONOREPO_APP_ROOT` variable in the Amplify console.
+- **Every deploy is smoke-checked, because CI can't reproduce this runtime.** The App sends the commit it was built from as `X-Freshcast-Version` (`APP_VERSION`, set in `amplify.yml`). On each push to `main`, `smoke-web` waits up to 25 minutes for the App at the `APP_URL` repository variable to serve that commit, then checks that `/login`, `/api/auth/csrf` (a route handler that loads Prisma) and `/api/health/live` return 200. A failed run emails the maintainer; a newer push cancels the wait.
 
 ### 11.4 The API in AWS
 

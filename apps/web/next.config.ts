@@ -1,8 +1,14 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { withSentryConfig } from "@sentry/nextjs";
 import { apiRewrites, resolveApiUrl } from "./src/lib/api-switchboard";
+import { resolveAppVersion, versionHeaders } from "./src/lib/app-version";
+
+const packageVersion: string = JSON.parse(
+  readFileSync(path.join(import.meta.dirname, "package.json"), "utf8")
+).version;
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
@@ -28,6 +34,9 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // X-Freshcast-Version: the commit Amplify built, for the post-deploy
+      // smoke check. Fixed at build time, like the rewrites.
+      ...versionHeaders(resolveAppVersion(process.env, packageVersion)),
       {
         source: "/sw.js",
         headers: [
