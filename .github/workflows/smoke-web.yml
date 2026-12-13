@@ -1,0 +1,78 @@
+name: App smoke check
+
+# After Amplify deploys a push to main, checks the App is serving that commit
+# and that its pages and route handlers load (#83). CI can't catch this:
+# Amplify's runtime differs from CI's, and #65 and #67 passed CI and still
+# broke every route handler that loads Prisma, pg or the AWS SDK. A failed
+# run emails the maintainer; rollback is by hand (CONTRIBUTING, Rollback).
+#
+# Skipped until the APP_URL repository variable is set to the App's origin.
+
+on:
+  push:
+    branches: [main]
+
+# A newer push supersedes this one: Amplify deploys it next, so only the
+# newest commit is worth waiting for. A cancelled run sends no failure email.
+concurrency:
+  group: smoke-web
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  smoke:
+    if: vars.APP_URL != ''
+    runs-on: ubuntu-latest
+    # The poll below gives up after 25 minutes; this is the backstop.
+    timeout-minutes: 30
+    env:
+      APP_URL: ${{ vars.APP_URL }}
+      SHA: ${{ github.sha }}
+
+    steps:
+      # Amplify builds and deploys in roughly 5 to 15 minutes. The App sends
+      # the commit it was built from as X-Freshcast-Version (amplify.yml,
+      # apps/web/src/lib/app-version.ts), so until it matches, the previous
+      # deploy is still serving.
+      - name: Wait for the App to serve this commit
+        run: |
+          deadline=$((SECONDS + 25 * 60))
+          while true; do
+            version=$(curl -sS --max-time 15 -o /dev/null -D - "$APP_URL/login" \
+              | tr -d '\r' | awk -F': ' 'tolower($1) == "x-freshcast-version" { print $2 }' || true)
+            echo "serving: ${version:-none}"
+            [ "$version" = "$SHA" ] && exit 0
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::$APP_URL never served $SHA within 25 minutes (last seen: ${version:-none}). Check the Amplify build for this commit."
+              exit 1
+            fi
+            sleep 30
+          done
+
+      # /api/auth/csrf is the route handler #65 broke: it loads Auth.js and
+      # Prisma. /api/health/live checks the switchboard rewrites were built
+      # with the right API_URL. Update these as #43 and #47 remove Prisma,
+      # Auth.js and the rewrites from the App.
+      - name: Check the App's pages and route handlers
+        run: |
+          failed=0
+          probe() {
+            local path=$1 jq_check=$2 body status
+            body=$(mktemp)
+            status=$(curl -sS --max-time 15 -o "$body" -w '%{http_code}' "$APP_URL$path" || true)
+            # curl writes 000 when it gets no response.
+            if [ "$status" != 200 ]; then
+              echo "::error::$path returned ${status:-no response}"
+              failed=1
+            elif [ -n "$jq_check" ] && ! jq -e "$jq_check" "$body" >/dev/null 2>&1; then
+              echo "::error::$path returned 200 without the expected JSON ($jq_check)"
+              failed=1
+            else
+              echo "$path: ok"
+            fi
+          }
+          probe /login ""
+          probe /api/auth/csrf '.csrfToken | type == "string"'
+          probe /api/health/live '.status == "ok"'
+          exit "$failed"

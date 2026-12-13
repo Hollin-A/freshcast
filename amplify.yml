@@ -27,7 +27,10 @@ applications:
             # Public vars (NEXT_PUBLIC_*) — intentionally inlined into the client bundle.
             - env | grep -E '^NEXT_PUBLIC_' >> apps/web/.env.production || true
             # Builds @freshcast/db (prisma generate + tsc) first, then the web app.
-            - pnpm turbo run build --filter=@freshcast/web
+            # APP_VERSION is the commit being built, sent as X-Freshcast-Version
+            # for the post-deploy smoke check (.github/workflows/smoke-web.yml).
+            # git first: Amplify's AWS_COMMIT_ID may be "HEAD" on a redeploy.
+            - APP_VERSION="$(git rev-parse HEAD 2>/dev/null || echo "$AWS_COMMIT_ID")" pnpm turbo run build --filter=@freshcast/web
       artifacts:
         # Relative to buildPath (the repo root).
         baseDirectory: apps/web/.next
