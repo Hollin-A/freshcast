@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { headers } from "next/headers";
 import type { BusinessResponse } from "@freshcast/shared";
 import { ApiRequestError, apiRequest } from "./api-client";
@@ -37,12 +38,15 @@ export async function serverApiRequest<T>(path: string, init?: Omit<RequestInit,
   });
 }
 
-/** The Vendor's Business, or `null` before onboarding (`403 BUSINESS_REQUIRED`). */
-export async function getMyBusiness(): Promise<BusinessResponse | null> {
+/**
+ * The Vendor's Business, or `null` before onboarding (`403 BUSINESS_REQUIRED`).
+ * Cached per request, so a layout and its page share one API call.
+ */
+export const getMyBusiness = cache(async (): Promise<BusinessResponse | null> => {
   try {
     return await serverApiRequest<BusinessResponse>("/me/business");
   } catch (err) {
     if (err instanceof ApiRequestError && err.code === "BUSINESS_REQUIRED") return null;
     throw err;
   }
-}
+});

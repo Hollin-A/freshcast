@@ -148,7 +148,7 @@ During the migration (ADR-023 §3), the browser keeps calling same-origin `/api/
 - **Delete:** remove the Legacy route once the App no longer calls it.
 - **Fixed at build time.** Next.js reads rewrites during `next build`, so a new `API_URL` takes effect only when the App is built again. A production build without `API_URL` fails.
 - **Order.** `proxy.ts` runs before the rewrites. Request headers it sets, such as `x-request-id`, reach the API, and its session check applies to switched paths unless they are public (see Route Protection).
-- **Page reads.** Rewrites only serve the browser, so Server Components call the API directly through `serverApiRequest()` in `apps/web/src/lib/server-api.ts`: `API_URL` plus the API path, with only the request's Auth.js session cookies forwarded. `getMyBusiness()` reads `GET /me/business` and returns `null` for `403 BUSINESS_REQUIRED`.
+- **Page reads.** Rewrites only serve the browser, so Server Components call the API directly through `serverApiRequest()` in `apps/web/src/lib/server-api.ts`: `API_URL` plus the API path, with only the request's Auth.js session cookies forwarded. `getMyBusiness()` reads `GET /me/business`, returns `null` for `403 BUSINESS_REQUIRED`, and is cached per request so a layout and its page share one call. `(app)` pages and their layout get their data from loaders in `apps/web/src/lib/loaders/`, which own the sign-in and onboarding redirects, so a page only renders and switching the remaining reads to the API (#43) touches only the loaders.
 
 
 ### Request logging
