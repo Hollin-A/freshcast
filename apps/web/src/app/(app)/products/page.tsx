@@ -1,17 +1,8 @@
-import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { loadProductsPage } from "@/lib/loaders/products";
 import { ProductsClient } from "./products-client";
 
 export default async function ProductsPage() {
-  const session = await auth();
-  if (!session?.user) redirect("/login");
-
-  const business = await prisma.business.findUnique({
-    where: { userId: session.user.id },
-    select: { onboarded: true },
-  });
-  if (!business?.onboarded) redirect("/onboarding");
+  await loadProductsPage();
 
   return (
     <div className="mx-auto max-w-md pb-28">

@@ -1,19 +1,8 @@
-import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
-import { getMyBusiness } from "@/lib/server-api";
+import { loadOnboardingPage } from "@/lib/loaders/onboarding";
 import { OnboardingWizard } from "./onboarding-wizard";
 
 export default async function OnboardingPage() {
-  const session = await auth();
-
-  if (!session?.user) {
-    redirect("/login");
-  }
-
-  // Every Business is created onboarded, so having one means onboarding is done.
-  if (await getMyBusiness()) {
-    redirect("/dashboard");
-  }
+  await loadOnboardingPage();
 
   return (
     <div className="flex min-h-screen flex-col bg-surface-page">
