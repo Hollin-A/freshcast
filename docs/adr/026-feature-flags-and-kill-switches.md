@@ -87,5 +87,5 @@ Move to runtime config, or to a flag service, when any of these happens:
 - [ADR-003: Rule-Based Natural Language Parser for MVP](003-rule-based-nl-parser.md)
 - [ADR-019: Receipt OCR Hardening](019-receipt-ocr-hardening.md) (the env knob this replaces as a convention)
 - [ADR-021: API Hosting on ECS Fargate, Infrastructure as Code with AWS CDK](021-api-hosting-and-infrastructure-as-code.md)
-- [ADR-023: API Contract Owned by the NestJS API](023-api-contract-owned-by-nestjs.md)
+- [ADR-023: API Contract Owned by the NestJS API](023-api-contract-owned-by-nestjs.md) (this replaces its §6 rule that a disabled feature is a 404)
 - #173 (this decision), #41 (Chat), #137 (LLM token and cost tracking), #266 (parse hint)
