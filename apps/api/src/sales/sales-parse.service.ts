@@ -16,8 +16,8 @@ import { parseSalesInput } from "./rule-based-parser.js";
  * matched to the Business's active Products. Nothing is saved.
  *
  * Claude parses first. Any failure (`unconfigured`, `upstream`,
- * `invalid_output`, `refused`) falls back to the rule-based parser, so the
- * Vendor always gets an answer.
+ * `invalid_output`, `refused`, or `disabled` by the kill switch) falls back
+ * to the rule-based parser, so the Vendor always gets an answer.
  */
 @Injectable()
 export class SalesParseService {

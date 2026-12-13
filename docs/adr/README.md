@@ -31,6 +31,7 @@ This directory contains the architectural decisions made for Freshcast.
 | [023](023-api-contract-owned-by-nestjs.md) | API Contract Owned by the NestJS API | Accepted |
 | [024](024-brand-and-appearance.md) | The Brand from the Figma Design System, with Light and Dark Appearance | Accepted |
 | [025](025-business-scoping-through-a-scoped-prisma-client.md) | Business Scoping Through a Scoped Prisma Client | Accepted |
+| [026](026-feature-flags-and-kill-switches.md) | Feature Flags and Kill Switches | Accepted |
 
 ## Format
 

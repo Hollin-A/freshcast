@@ -84,6 +84,14 @@ export const config = {
        * a secret called `freshcast/auth`. Recreating a secret changes its
        * suffix; changing its value doesn't.
        */
+      /**
+       * Kill switches that are off (ADR-026), set as plain env vars on the
+       * task. Leave a switch out to keep its feature on; the API's env schema
+       * (apps/api/src/config/env.schema.ts) lists them. Flipping one is a
+       * deploy (CONTRIBUTING, Turn off a dependency), for example:
+       * `{ LLM_CHAT_ENABLED: "false" }`.
+       */
+      killSwitches: {} as Record<`${string}_ENABLED`, "true" | "false">,
       secrets: {
         startup: {
           DATABASE_URL: "freshcast/database-url-nW6Kv8",

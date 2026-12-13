@@ -1,8 +1,10 @@
 import { Module } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { type Env, readKillSwitches } from "../config/env.schema.js";
 import { SecretsModule } from "../secrets/secrets.module.js";
 import { AnthropicAdapter } from "./anthropic.adapter.js";
 import { LlmAdapter } from "./llm-adapter.js";
-import { DEFAULT_LLM_CONFIG, LLM_CONFIG } from "./llm.config.js";
+import { LLM_CONFIG, llmConfigFromEnv } from "./llm.config.js";
 import { LlmService } from "./llm.service.js";
 
 /**
@@ -14,7 +16,11 @@ import { LlmService } from "./llm.service.js";
 @Module({
   imports: [SecretsModule],
   providers: [
-    { provide: LLM_CONFIG, useValue: DEFAULT_LLM_CONFIG },
+    {
+      provide: LLM_CONFIG,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => llmConfigFromEnv(readKillSwitches(config)),
+    },
     { provide: LlmAdapter, useClass: AnthropicAdapter },
     LlmService,
   ],

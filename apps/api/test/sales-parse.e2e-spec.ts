@@ -158,3 +158,34 @@ describe("Sales parsing (e2e)", () => {
     await parse({ text: TEXT }, fx.beta.cookie).expect(200);
   });
 });
+
+describe("Sales parsing with its kill switch off (e2e)", () => {
+  const llm = new FakeLlmAdapter();
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let fx: Fixtures;
+
+  beforeAll(async () => {
+    ({ app, prisma } = await createE2eApp({ llm, llmOff: ["natural_language"] }));
+  });
+
+  beforeEach(async () => {
+    await resetDatabase(prisma);
+    fx = await seedFixtures(prisma);
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  it("uses the rule-based parser without calling Claude", async () => {
+    const res = await request(app.getHttpServer())
+      .post("/sales/parse")
+      .set("Cookie", fx.alpha.cookie)
+      .send({ text: TEXT })
+      .expect(200);
+
+    expect(res.body).toEqual(ruleBased(fx.alpha.productId));
+    expect(llm.calls).toEqual([]);
+  });
+});

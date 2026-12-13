@@ -36,6 +36,7 @@ export const PROBLEM_CODES = {
   DATE_IN_FUTURE: "The date is after the Business's today.",
   RATE_LIMITED: "Too many requests. Retry later.",
   SERVICE_UNAVAILABLE: "A dependency, such as the database, is unavailable.",
+  FEATURE_DISABLED: "The feature is turned off for now (a kill switch, ADR-026). Retrying soon won't help.",
   INTERNAL_ERROR: "An unexpected error. Details are logged, never returned.",
 } as const;
 

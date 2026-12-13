@@ -118,6 +118,37 @@ describe("LlmService", () => {
     await expect(service.generate(request({ schema: Items }))).resolves.toEqual({ ok: false, reason: "unconfigured" });
   });
 
+  describe("kill switch (ADR-026)", () => {
+    const switchedOff = (feature: keyof LlmConfig["enabled"]) =>
+      new LlmService(fake, { ...CONFIG, enabled: { ...CONFIG.enabled, [feature]: false } });
+
+    it("returns disabled without calling Claude when the feature is off", async () => {
+      await expect(switchedOff("natural_language").generate(request({ schema: Items }))).resolves.toEqual({
+        ok: false,
+        reason: "disabled",
+      });
+      expect(fake.calls).toEqual([]);
+    });
+
+    it("leaves the other features on", async () => {
+      fake.reply("Eggs sold best on Friday.");
+
+      await expect(switchedOff("natural_language").generate(request({ feature: "chat" }))).resolves.toMatchObject({
+        ok: true,
+      });
+    });
+
+    it("logs the call at info with outcome disabled and no tokens", async () => {
+      await switchedOff("insights").generate(request({ feature: "insights", schema: Items }));
+
+      expect(info).toHaveBeenCalledWith(
+        { data: expect.objectContaining({ feature: "insights", outcome: "disabled", inputTokens: null, outputTokens: null }) },
+        "llm.call"
+      );
+      expect(warn).not.toHaveBeenCalled();
+    });
+  });
+
   it("returns refused when Claude declines", async () => {
     fake.refuse();
 

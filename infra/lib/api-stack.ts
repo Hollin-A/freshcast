@@ -171,7 +171,7 @@ export class ApiStack extends Stack {
     Validations.of(taskDefinition).acknowledge({
       id: "AwsSolutions::AwsSolutions-ECS2",
       reason:
-        "The plain environment variables are non-secret config (port, version). Secrets come from Secrets Manager.",
+        "The plain environment variables are non-secret config (port, version, kill switches). Secrets come from Secrets Manager.",
     });
 
     // ECS reads these when a task starts, through the execution role.
@@ -200,6 +200,8 @@ export class ApiStack extends Stack {
         PORT: String(settings.containerPort),
         // /health/live reports the deployed commit (#28).
         APP_VERSION: imageTag,
+        // Only the switches set in config; an unset switch means on (ADR-026).
+        ...environment.killSwitches,
       },
       secrets: startupSecrets,
       logging: ecs.LogDrivers.awsLogs({ logGroup, streamPrefix: "api" }),

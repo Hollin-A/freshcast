@@ -193,6 +193,16 @@ pnpm --filter @freshcast/infra diff --profile freshcast          # compare with 
   ```
   Recreating a secret changes its suffix instead: update `config.apiEnvironments` and deploy.
 
+### Turn off a dependency
+
+Each feature that calls a paid or external dependency, such as Claude, has a kill switch ([ADR-026](docs/adr/026-feature-flags-and-kill-switches.md)). The API's env schema (`apps/api/src/config/env.schema.ts`) lists them. A feature that has a fallback uses it, and one that has none answers `503 FEATURE_DISABLED`.
+
+1. In `infra/lib/config.ts`, add the switch to the environment's `killSwitches`, for example `{ LLM_CHAT_ENABLED: "false" }`.
+2. Merge it to `main`, and CI's `deploy-api` job rolls out new tasks. If CI can't wait, deploy the stack by hand with the owner's go-ahead: `pnpm --filter @freshcast/infra cdk deploy FreshcastApi --profile freshcast` (without `--parameters`, the running image stays).
+3. Check that the API's log group has a `Kill switches off` warning that names the switch. Calls to that feature then log `llm.call` with `outcome: "disabled"`.
+
+To turn the feature back on, remove the entry and deploy again. Locally, set the switch in `apps/api/.env`.
+
 ### One-time setup (already done once per account)
 
 1. Bootstrap CDK for the account and AWS Region, then turn on termination protection for the `CDKToolkit` stack:

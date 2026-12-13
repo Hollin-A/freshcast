@@ -1,4 +1,15 @@
+import type { ConfigService } from "@nestjs/config";
 import { z } from "zod";
+
+/**
+ * A kill switch (ADR-026): `true` or `false` only, so a typo stops the API at
+ * boot instead of being read one way or the other. Unset means on.
+ * (`z.coerce.boolean()` would read "false" as true.)
+ */
+const killSwitch = () =>
+  z
+    .stringbool({ truthy: ["true"], falsy: ["false"], case: "sensitive", error: "must be true or false" })
+    .default(true);
 
 /**
  * Environment variables the API needs at startup. ConfigModule validates
@@ -32,9 +43,34 @@ export const envSchema = z.object({
   // The deployed build, reported by /health/live. The deploy pipeline sets
   // the git SHA (#34); without it the package.json version is used.
   APP_VERSION: z.string().min(1).optional(),
+  // Kill switches (ADR-026), one per feature that calls a paid or external
+  // dependency, named <DEPENDENCY>_<FEATURE>_ENABLED. This schema is the list.
+  LLM_NATURAL_LANGUAGE_ENABLED: killSwitch(),
+  LLM_INSIGHTS_ENABLED: killSwitch(),
+  LLM_CHAT_ENABLED: killSwitch(),
 });
 
 export type Env = z.infer<typeof envSchema>;
+
+/** The env var names of the kill switches: every `*_ENABLED` key. */
+export type KillSwitch = Extract<keyof Env, `${string}_ENABLED`>;
+
+export const KILL_SWITCHES = Object.keys(envSchema.shape).filter((key): key is KillSwitch =>
+  key.endsWith("_ENABLED")
+);
+
+/** Every kill switch's value, read through Nest's ConfigService. */
+export function readKillSwitches(config: ConfigService<Env, true>): Pick<Env, KillSwitch> {
+  return Object.fromEntries(KILL_SWITCHES.map((key) => [key, config.get(key, { infer: true })])) as Pick<
+    Env,
+    KillSwitch
+  >;
+}
+
+/** The kill switches that are off, for the boot warning. */
+export function switchesOff(env: Pick<Env, KillSwitch>): KillSwitch[] {
+  return KILL_SWITCHES.filter((key) => !env[key]);
+}
 
 /** `validate` hook for ConfigModule: returns typed values or throws. */
 export function validateEnv(config: Record<string, unknown>): Env {

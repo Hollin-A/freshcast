@@ -4,7 +4,7 @@ import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Logger as PinoLogger } from "nestjs-pino";
 import { AppModule } from "./app.module.js";
-import type { Env } from "./config/env.schema.js";
+import { type Env, readKillSwitches, switchesOff } from "./config/env.schema.js";
 import { setupOpenApi } from "./openapi/openapi.js";
 import { trustProxy } from "./rate-limit/rate-limit.module.js";
 
@@ -30,6 +30,10 @@ async function bootstrap(): Promise<void> {
   setupOpenApi(app);
 
   const config = app.get<ConfigService<Env, true>>(ConfigService);
+  // One line naming every kill switch that is off (ADR-026).
+  const off = switchesOff(readKillSwitches(config));
+  if (off.length > 0) new Logger("Bootstrap").warn({ data: { switchesOff: off } }, "Kill switches off");
+
   const port = config.get("PORT", { infer: true });
   await app.listen(port);
   Logger.log(`Listening on port ${port}`, "Bootstrap");

@@ -322,6 +322,15 @@ describe("FreshcastApi", () => {
     });
   });
 
+  it("sets only the kill switches config turns off, as plain env vars", () => {
+    const taskDefinition = Object.values(template.findResources("AWS::ECS::TaskDefinition"))[0];
+    const [container] = taskDefinition.Properties.ContainerDefinitions;
+    const switches = (container.Environment as { Name: string; Value: unknown }[]).filter((variable) =>
+      variable.Name.endsWith("_ENABLED"),
+    );
+    expect(Object.fromEntries(switches.map(({ Name, Value }) => [Name, Value]))).toEqual(production.killSwitches);
+  });
+
   // A retained group with a fixed name would already exist when the stack is
   // recreated (after a failed first deploy, for example), and fail the create.
   it("retains the API log group under a generated name", () => {
