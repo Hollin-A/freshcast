@@ -11,6 +11,8 @@ import { Clock } from "../src/calendar/clock.js";
 import { PrismaService } from "../src/database/prisma.service.js";
 import { FakeLlmAdapter } from "../src/llm/fake-llm.adapter.js";
 import { LlmAdapter } from "../src/llm/llm-adapter.js";
+import { DEFAULT_LLM_CONFIG, LLM_CONFIG } from "../src/llm/llm.config.js";
+import type { LlmFeature } from "../src/llm/llm.types.js";
 import { LoggingModule, pinoParams } from "../src/logging/logging.module.js";
 import { trustProxy } from "../src/rate-limit/rate-limit.module.js";
 import { assertLocalDatabase, E2E_AUTH_SECRET, E2E_DATABASE_NAME } from "./env.js";
@@ -51,19 +53,33 @@ export interface E2eApp {
  * `llm` replaces the Claude adapter; without it every LLM call gets an
  * empty FakeLlmAdapter, so no e2e test reaches Anthropic or Secrets Manager.
  * `logs` receives the app's log lines as production writes them (JSON, one
- * per line).
+ * per line). `llmOff` turns those features' kill switches off (ADR-026);
+ * ConfigModule reads the environment once per test run, so tests can't flip
+ * the env vars themselves.
  */
 export async function createE2eApp({
   imports = [],
   clock,
   llm = new FakeLlmAdapter(),
   logs,
-}: { imports?: Type[]; clock?: Clock; llm?: LlmAdapter; logs?: DestinationStream } = {}): Promise<E2eApp> {
+  llmOff = [],
+}: {
+  imports?: Type[];
+  clock?: Clock;
+  llm?: LlmAdapter;
+  logs?: DestinationStream;
+  llmOff?: LlmFeature[];
+} = {}): Promise<E2eApp> {
   let builder = Test.createTestingModule({ imports: [AppModule, ...imports] })
     .overrideModule(LoggingModule)
     .useModule(E2eLoggingModule.forStream(logs));
   if (clock) builder = builder.overrideProvider(Clock).useValue(clock);
   builder = builder.overrideProvider(LlmAdapter).useValue(llm);
+  if (llmOff.length > 0) {
+    const enabled = { ...DEFAULT_LLM_CONFIG.enabled };
+    for (const feature of llmOff) enabled[feature] = false;
+    builder = builder.overrideProvider(LLM_CONFIG).useValue({ ...DEFAULT_LLM_CONFIG, enabled });
+  }
   const moduleRef = await builder.compile();
   // Check the URL the app actually got, not the one setup-env.ts meant to
   // set: if apps/api/.env won, stop before init() opens a connection.

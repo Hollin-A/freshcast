@@ -13,11 +13,13 @@ class DeadlineExceeded extends Error {
 
 /**
  * The port every feature calls Claude through. One call:
- * 1. runs under the deadline (retries included) and aborts the adapter
+ * 1. returns `disabled` without calling Claude when the feature's kill
+ *    switch is off (ADR-026);
+ * 2. runs under the deadline (retries included) and aborts the adapter
  *    when it passes;
- * 2. turns the reply into a typed result: the text, or the JSON pulled
+ * 3. turns the reply into a typed result: the text, or the JSON pulled
  *    from it and checked against `schema`;
- * 3. writes one `llm.call` log line, which the request context tags with
+ * 4. writes one `llm.call` log line, which the request context tags with
  *    the Business.
  *
  * Expected failures come back as `{ ok: false, reason }` and are never
@@ -39,6 +41,12 @@ export class LlmService {
     let usage: LlmUsage | undefined;
     let result: LlmResult<unknown>;
     let error: unknown;
+
+    if (!this.config.enabled[request.feature]) {
+      result = fail("disabled");
+      this.log(request, result, undefined, Math.round(performance.now() - started), undefined);
+      return result;
+    }
 
     try {
       const response = await this.complete(request);
@@ -115,7 +123,8 @@ export class LlmService {
       outputTokens: usage?.outputTokens ?? null,
       latencyMs,
     };
-    if (result.ok) this.logger.log({ data }, "llm.call");
+    // A switched-off feature is on purpose, not a fault (ADR-026).
+    if (result.ok || result.reason === "disabled") this.logger.log({ data }, "llm.call");
     else this.logger.warn(err === undefined ? { data } : { data, err }, "llm.call");
   }
 }

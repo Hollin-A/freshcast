@@ -67,4 +67,13 @@ describe("InsightGenerator", () => {
       data: { generationMethod: "template", count: insights.length, fallbackReason: reason },
     });
   });
+
+  it("falls back to the templates without calling Claude when its kill switch is off", async () => {
+    const config = { ...DEFAULT_LLM_CONFIG, enabled: { ...DEFAULT_LLM_CONFIG.enabled, insights: false } };
+    generator = new InsightGenerator(new LlmService(llm, config));
+
+    expect(await generator.generate(WEEK)).toEqual(templateInsights(WEEK));
+    expect(llm.calls).toEqual([]);
+    expect(generatedLine()).toMatchObject({ data: { generationMethod: "template", fallbackReason: "disabled" } });
+  });
 });

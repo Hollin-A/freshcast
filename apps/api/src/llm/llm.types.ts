@@ -33,8 +33,9 @@ export interface LlmUsage {
  * - `upstream`: the API failed, or the call ran past the deadline.
  * - `invalid_output`: the reply was empty, wasn't JSON, or broke the schema.
  * - `refused`: Claude declined (`stop_reason: "refusal"`).
+ * - `disabled`: the feature's kill switch is off (ADR-026); Claude wasn't called.
  */
-export type LlmFailureReason = "unconfigured" | "upstream" | "invalid_output" | "refused";
+export type LlmFailureReason = "unconfigured" | "upstream" | "invalid_output" | "refused" | "disabled";
 
 export type LlmResult<T> =
   | { ok: true; value: T; usage: LlmUsage }
