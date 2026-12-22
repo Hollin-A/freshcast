@@ -3,6 +3,8 @@
 ## Status
 Accepted
 
+*Partially superseded by [ADR-027](027-magic-link-deferred.md): magic link was deferred on 2026-05-01. The Decision below was rewritten in place at the time, so it already describes the deferral; ADR-027 records the change.*
+
 ## Date
 2026-03-29
 

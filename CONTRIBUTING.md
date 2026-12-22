@@ -101,8 +101,16 @@ Docs record what the code can't: decisions, conventions, gotchas that span files
 
 ADR rule:
 
-- Add a new ADR with the next sequential number for significant decisions
-- Mark old ADRs as superseded when replaced
+- Add a new ADR for a significant decision. Take the next free number; a gap left by a number reserved for another issue is fine, but never reuse a number. Add the ADR's row to the index in [`docs/adr/README.md`](docs/adr/README.md).
+- A merged ADR is a record and isn't rewritten. When a decision changes, write a new ADR, then in the old one change only its Status and add an italic note that links to the new ADR, such as `*Partially superseded by [ADR-027](027-magic-link-deferred.md): …*`. Blank lines are the only other change allowed.
+- Typo, link and redaction fixes to a merged ADR are the exception: they need the `adr-amend` label on the pull request.
+
+The ADR guard (`scripts/check-adr-immutability.mjs`) enforces this in two places:
+
+- **Claude Code:** a `PreToolUse` hook in `.claude/settings.json` asks for confirmation before an edit to an ADR on `main` that goes beyond the Status and superseded-by notes. It asks rather than blocks, and it can't see shell commands.
+- **CI, `adr-guard` (`adr-guard.yml`):** fails a pull request that edits a merged ADR beyond those changes, deletes or renames one, reuses a number, or leaves a new ADR out of the index. It runs through `pull_request_target`, so a pull request can't edit the check that judges it, and it is skipped when the pull request has the `adr-amend` label.
+
+Run it locally with `node scripts/check-adr-immutability.mjs`, and its tests with `node --test scripts/check-adr-immutability.test.mjs`.
 
 ## Workspace
 
