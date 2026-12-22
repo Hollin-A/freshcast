@@ -4,7 +4,8 @@ name: App smoke check
 # and that its pages and route handlers load (#83). CI can't catch this:
 # Amplify's runtime differs from CI's, and #65 and #67 passed CI and still
 # broke every route handler that loads Prisma, pg or the AWS SDK. A failed
-# run emails the maintainer; rollback is by hand (CONTRIBUTING, Rollback).
+# run opens a `main-failing` issue (main-failure-alert.yml); rollback is by
+# hand (CONTRIBUTING, Rollback).
 #
 # Skipped until the APP_URL repository variable is set to the App's origin.
 

@@ -1,0 +1,80 @@
+name: Main failure alert
+
+# Runs on main are easy to miss: they start after the merge, when the PR is
+# closed. When CI (which deploys the API) or the App smoke check fails on a
+# push to main, this opens an issue labelled `main-failing` and assigns the
+# repository owner, so the failure is a notification and a tracked item rather
+# than a red mark on the Actions tab. One issue per workflow: a repeat
+# failure comments on the open issue, and the next successful run closes it.
+#
+# workflow_run always runs this file as it is on main, so a change to it can't
+# be tried from a pull request.
+
+on:
+  workflow_run:
+    workflows: [CI, App smoke check]
+    types: [completed]
+    branches: [main]
+
+# One at a time per watched workflow, so two runs finishing together can't
+# both open an issue.
+concurrency:
+  group: main-failure-alert-${{ github.event.workflow_run.name }}
+  cancel-in-progress: false
+
+permissions:
+  issues: write
+  actions: read
+
+jobs:
+  alert:
+    # `branches` also matches pull requests from a branch named main, so
+    # check the event too. Cancelled and skipped runs change nothing.
+    if: >-
+      github.event.workflow_run.event == 'push'
+      && contains(fromJSON('["failure", "timed_out", "startup_failure", "success"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      WORKFLOW: ${{ github.event.workflow_run.name }}
+      CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      LABEL: main-failing
+
+    steps:
+      - name: Open, update or close the alert issue
+        run: |
+          title="main is failing: $WORKFLOW"
+          commit="[\`${SHA:0:7}\`](https://github.com/$GH_REPO/commit/$SHA)"
+          # The label exists once the first alert has created it; before then
+          # there is nothing open to find.
+          open=$(gh issue list --label "$LABEL" --state open --limit 100 --json number,title \
+            | jq -r --arg t "$title" 'map(select(.title == $t)) | .[0].number // empty' || true)
+
+          if [ "$CONCLUSION" = success ]; then
+            if [ -n "$open" ]; then
+              gh issue close "$open" --comment "Passing again on $commit in [run $RUN_ID]($RUN_URL)."
+            fi
+            exit 0
+          fi
+
+          failed_jobs=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | "- [\(.name)](\(.html_url))"' \
+            || true)
+          body="**$WORKFLOW** ended \`$CONCLUSION\` on $commit: [run $RUN_ID]($RUN_URL).
+
+          ${failed_jobs:-No failed jobs were listed; open the run for details.}
+
+          See [CONTRIBUTING, Rollback](https://github.com/$GH_REPO/blob/main/CONTRIBUTING.md#rollback) for what to do. This issue closes itself when $WORKFLOW next passes on main."
+
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh label create "$LABEL" --color B60205 \
+              --description "A workflow is failing on main; opened and closed by main-failure-alert" --force
+            gh issue create --title "$title" --label "$LABEL" --assignee "$OWNER" --body "$body"
+          fi
