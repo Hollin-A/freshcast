@@ -115,6 +115,9 @@ jobs:
       - name: PR body check tests
         run: node --test scripts/check-pr-body.test.mjs
 
+      - name: ADR guard tests
+        run: node --test scripts/check-adr-immutability.test.mjs
+
       # Catches build-only failures before Amplify does. Placeholder values
       # satisfy the env checks that run when routes load; the build never
       # connects to the database.

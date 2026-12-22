@@ -6,7 +6,7 @@ This directory contains the architectural decisions made for Freshcast.
 
 | ADR | Title | Status |
 |-----|-------|--------|
-| [001](001-authentication-strategy.md) | Authentication Strategy | Accepted |
+| [001](001-authentication-strategy.md) | Authentication Strategy | Accepted (magic link deferred, see ADR-027) |
 | [002](002-sales-input-dual-mode.md) | Dual-Mode Sales Input (NL + Manual Form) | Accepted |
 | [003](003-rule-based-nl-parser.md) | Rule-Based Natural Language Parser for MVP | Superseded by ADR-011 |
 | [004](004-quantity-only-tracking.md) | Quantity-Only Tracking (No Pricing in MVP) | Accepted |
@@ -32,6 +32,17 @@ This directory contains the architectural decisions made for Freshcast.
 | [024](024-brand-and-appearance.md) | The Brand from the Figma Design System, with Light and Dark Appearance | Accepted |
 | [025](025-business-scoping-through-a-scoped-prisma-client.md) | Business Scoping Through a Scoped Prisma Client | Accepted |
 | [026](026-feature-flags-and-kill-switches.md) | Feature Flags and Kill Switches | Accepted |
+| [027](027-magic-link-deferred.md) | Magic Link Deferred (Recorded Retroactively) | Accepted |
+
+## Merged ADRs don't change
+
+An ADR records a decision as it was made, so once it is merged its Context, Decision, Rationale and Consequences stay as they are. When a decision changes:
+
+1. Write a new ADR with the next free number and add it to the index above. Gaps in the numbering are fine; reused numbers aren't.
+2. In the old ADR, change only the Status and add an italic note linking to the new one, such as `*Partially superseded by [ADR-027](027-magic-link-deferred.md): …*`.
+3. Update the old ADR's Status in the index.
+
+Typo, link and redaction fixes are the only edits to a merged ADR's body. They need the `adr-amend` label on the pull request. The ADR guard enforces this; see the ADR rule in [CONTRIBUTING.md](../../CONTRIBUTING.md#documentation-sync-requirements).
 
 ## Format
 

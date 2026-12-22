@@ -1,4 +1,7 @@
-# The UI scope guard and CI. Changes here need the owner's review.
+# The UI scope guard, the ADR guard and CI, and the merged ADRs they protect.
+# Changes here need the owner's review.
 /.github/ @Hollin-A
 /scripts/check-ui-scope.mjs @Hollin-A
 /.claude/ @Hollin-A
+/scripts/check-adr-immutability.mjs @Hollin-A
+/docs/adr/ @Hollin-A

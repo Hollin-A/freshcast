@@ -1,0 +1,39 @@
+name: ADR guard
+
+# Merged ADRs are records: a pull request may change only their Status, add
+# "superseded by" notes and add new ADRs (scripts/check-adr-immutability.mjs).
+# pull_request_target runs this workflow and the script as they are on main,
+# so a pull request can't switch off the check that judges it. It never
+# checks out or runs the pull request's code: it fetches the head commit and
+# only reads files through git. The label events re-run it when adr-amend is
+# added or removed.
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  adr-guard:
+    # adr-amend is for typo, link and redaction fixes to a merged ADR.
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'adr-amend') }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Check merged ADRs are unchanged
+        env:
+          BASE: origin/${{ github.base_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git fetch --no-tags origin "pull/$PR_NUMBER/head:pr-head"
+          node scripts/check-adr-immutability.mjs --base "$BASE" --head pr-head
